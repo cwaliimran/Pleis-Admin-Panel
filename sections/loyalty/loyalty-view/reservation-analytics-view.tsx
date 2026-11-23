@@ -13,6 +13,9 @@ import StaffConfirmationsLog from '../StaffConfirmation';
 import { useGetReservationsAnalyticsQuery } from '@/store/Reducer/reservations-api';
 import DashboardSkeleton from '@/sections/super-admin-dashboard/components/DashboardSkeleton';
 import { useAnalyticsScope } from '@/sections/analytics-scope/analytics-scope-bar';
+import { formatActiveCurrency } from '@/utils/currency';
+
+const MONEY_STAT_KEYS = new Set(['totalRevenue', 'totalPrepayReservations', 'averageReservationValue']);
 
 const ReservationAnalyticsView = ({ userType }: { global?: boolean; userType: string }) => {
 
@@ -35,7 +38,14 @@ const ReservationAnalyticsView = ({ userType }: { global?: boolean; userType: st
     <>
       <div className="mt-5 grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-x-4 md:gap-y-4 lg:grid-cols-4">
         {dashboardRaw?.data?.stats?.map((card: any, index: number) => (
-          <ReservationStatsCard key={index} item={card} />
+          <ReservationStatsCard
+            key={index}
+            item={
+              MONEY_STAT_KEYS.has(card?.key)
+                ? { ...card, value: formatActiveCurrency(card.value) }
+                : card
+            }
+          />
         ))}
       </div>
 
@@ -97,7 +107,7 @@ const ReservationAnalyticsView = ({ userType }: { global?: boolean; userType: st
                   month: item.month,
                   fixed: item.fixedPrice,
                   prepay: item.prepayOption,
-                  minSpend: item.minimumSpendOnLocation,
+                  minSpend: Number(item.minimumSpendOnLocation || 0) + Number(item.minimumSpend || 0),
                 })) || []
               }
               chartConfig={{

@@ -4,6 +4,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { Ban, Check, Pencil, UserCheck, UserX, X } from 'lucide-react';
 import React from 'react';
+import { formatActiveCurrency } from '@/utils/currency';
 import { CONDITION_TYPE_LABELS, isOpenStatus, PAYMENT_CONFIG, RESERVATION_STATUS_CONFIG } from './constants';
 import { Reservation, ReservationStatus } from './types';
 
@@ -69,7 +70,9 @@ export const ReservationListRow: React.FC<ReservationListRowProps> = ({ item, di
   const paymentConfig = PAYMENT_CONFIG[item.payment];
   const occasionOrEvent = [item.occasion, item.eventName].filter(Boolean).join(' · ');
   const isMinimumSpend = (item.amount ?? 0) > 0;
-  const conditionLabel = isMinimumSpend ? `${CONDITION_TYPE_LABELS.minimumSpend} · €${item.amount}` : CONDITION_TYPE_LABELS.free;
+  const conditionLabel = isMinimumSpend
+    ? `${CONDITION_TYPE_LABELS.minimumSpend} · ${formatActiveCurrency(item.amount)}`
+    : CONDITION_TYPE_LABELS.free;
   const displayDate = toDisplayDate(item.date);
   const note = statusNote(item, isMinimumSpend);
   const noShowLocked = item.canMarkNoShow === false;

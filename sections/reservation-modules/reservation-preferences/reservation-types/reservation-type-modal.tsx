@@ -274,8 +274,8 @@ export const ReservationTypeModal: React.FC<ReservationTypeModalProps> = ({
 
             {conditionType === 'minimumSpend' && (
               <div>
-                <RHFTextField name="minimumSpend" type="number" min={1} step="0.01" label="Minimum spend *" placeholder="e.g. 500" />
-                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Amount the guest must spend to keep this reservation.</p>
+                <RHFTextField name="minimumSpend" type="number" min={1} step="0.01" label="Minimum spend (€) *" placeholder="e.g. 500" />
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Amount in euros the guest must spend to keep this reservation.</p>
               </div>
             )}
 

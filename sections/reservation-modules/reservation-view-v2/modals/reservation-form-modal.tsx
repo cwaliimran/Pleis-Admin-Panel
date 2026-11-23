@@ -181,7 +181,7 @@ const makeSchema = (getLimits: () => FormLimits, getRules: () => ReservationTime
         if (conditionType !== 'minimumSpend' || minimumSpend === undefined) return true;
         if (value === undefined || Number.isNaN(value) || value >= minimumSpend) return true;
 
-        return this.createError({ message: `Amount must be at least ${minimumSpend} for this reservation type` });
+        return this.createError({ message: `Amount must be at least €${minimumSpend} for this reservation type` });
       }),
 
     occasion: Yup.string()
@@ -827,13 +827,13 @@ export const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                       name="amount"
                       type="number"
                       min={limits.minimumSpend ?? 0}
-                      label="Amount *"
-                      placeholder={limits.minimumSpend !== undefined ? `Min. ${limits.minimumSpend}` : 'e.g. 50'}
+                      label="Amount (€) *"
+                      placeholder={limits.minimumSpend !== undefined ? `Min. €${limits.minimumSpend}` : 'e.g. 50'}
                     />
                     <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
                       {limits.minimumSpend !== undefined
-                        ? `Minimum spend must be at least ${limits.minimumSpend}.`
-                        : 'Minimum spend the guest agreed to.'}
+                        ? `Minimum spend must be at least €${limits.minimumSpend}.`
+                        : 'Minimum spend, in euros, the guest agreed to.'}
                     </p>
                   </div>
                 )}
