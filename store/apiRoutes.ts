@@ -660,11 +660,15 @@ export const API_ROUTES = {
   ADMIN_USER_LIST_BY_ID: (id: string) => `/admin/users/${id}`,
   ADMIN_PENDING_USER_LIST_BY_ID: (id: string) => `/admin/users/${id}`,
   ADMIN_USER_DETAILS: `/admin/users/details`,
+  ADMIN_USER_COMPANY_STATUS: (userId: string, companyOrganizer: string) =>
+    `/admin/users/company-status/${userId}/${companyOrganizer}`,
 
   ORGANIZER_USER_LIST: `/organizer/users`,
   ORGANIZER_USER_LIST_BY_ID: (id: string) => `/organizer/users/${id}`,
   ORGANIZER_PENDING_USER_LIST_BY_ID: (id: string) => `/organizer/users/${id}`,
   ORGANIZER_USER_DETAILS: `/organizer/users/details`,
+  ORGANIZER_USER_COMPANY_STATUS: (userId: string, companyOrganizer: string) =>
+    `/organizer/users/company-status/${userId}/${companyOrganizer}`,
 
   // ── FEED CONFIG ───────────────────────────────────
   QUICK_ACTION_CONFIG: `/admin/feed-config/quick-action`,

@@ -264,7 +264,11 @@ export const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
 
   const isTimeDisabled = !timeRules.slotsEnabled;
 
-  const guestLookup = useGuestLookup({ email: emailValue || '', enabled: open });
+  const guestLookup = useGuestLookup({
+    email: emailValue || '',
+    enabled: open,
+    companyOrganizer: companyId || undefined,
+  });
   const guestProfile = guestLookup.match?.profile ?? null;
 
   const selectedType = useMemo(
