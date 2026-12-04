@@ -20,8 +20,8 @@ const FiscalizeModal: FC<FiscalizeModalProps> = ({ open, onClose, queue, onRunFi
   <ModalShell
     open={open}
     onClose={onClose}
-    title="Fiscalize"
-    description="Runs over every settled transaction not yet fiscalized, on both tracks — the organizer we paid and the organizer who owes us are fiscalized by the same run. Idempotent: pressing it repeatedly is safe."
+    title="Fiscalize · monthly"
+    description="Fiscalize settled transactions on both settlement tracks."
     footer={
       <>
         <Button variant="outline" onClick={onClose}>
@@ -36,7 +36,7 @@ const FiscalizeModal: FC<FiscalizeModalProps> = ({ open, onClose, queue, onRunFi
     <div className="overflow-hidden rounded-lg border">
       <Table>
         <TableHeader>
-          <TableRow className="bg-slate-100 dark:bg-[#272727]">
+          <TableRow className="bg-muted">
             <TableHead className="px-4">Transaction</TableHead>
             <TableHead className="px-4">Module</TableHead>
             <TableHead className="px-4">Statement</TableHead>

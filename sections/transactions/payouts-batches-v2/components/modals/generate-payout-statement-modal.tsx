@@ -3,9 +3,8 @@
 import { Button } from '@/components/ui/button';
 import { FC, ReactNode, useEffect, useMemo, useState } from 'react';
 import DateField from '../../../date-field';
-import { DEFAULT_PERIOD_END } from '../../data/mock-data';
-import { formatEuro, nextDayAt } from '../../forms/format';
-import { buildSettlementSelection } from '../../forms/settlement';
+import { dotsDateTimeToIso, formatEuro } from '../../forms/format';
+import { calculateSelection, getDefaultPeriodEnd, getStatementTransactions, resolveStatementEnd } from '../../forms/settlement';
 import { EligibleTransaction } from '../../types/types';
 import ModalShell from './modal-shell';
 
@@ -36,33 +35,40 @@ const SelectionRow: FC<{ label: ReactNode; hint?: string; value: ReactNode; stro
 );
 
 const GeneratePayoutStatementModal: FC<GeneratePayoutStatementModalProps> = ({ open, onClose, periodStart, eligibleTransactions, onGenerate }) => {
-  const selection = useMemo(() => buildSettlementSelection(eligibleTransactions), [eligibleTransactions]);
+  const start = dotsDateTimeToIso(periodStart);
+  const defaultPeriodEnd = getDefaultPeriodEnd(periodStart);
+  const defaultResolvedEnd = resolveStatementEnd(eligibleTransactions, defaultPeriodEnd);
 
-  const [periodEnd, setPeriodEnd] = useState(DEFAULT_PERIOD_END);
-  const [resolvedEnd, setResolvedEnd] = useState(nextDayAt(DEFAULT_PERIOD_END, selection.latestWorkingDayStart));
-  const [executionDate, setExecutionDate] = useState(DEFAULT_PERIOD_END);
+  const [periodEnd, setPeriodEnd] = useState(defaultPeriodEnd);
+  const [resolvedEnd, setResolvedEnd] = useState(defaultResolvedEnd);
+  const [executionDate, setExecutionDate] = useState(defaultPeriodEnd);
 
   useEffect(() => {
     if (open) {
-      setPeriodEnd(DEFAULT_PERIOD_END);
-      setResolvedEnd(nextDayAt(DEFAULT_PERIOD_END, selection.latestWorkingDayStart));
-      setExecutionDate(DEFAULT_PERIOD_END);
+      setPeriodEnd(defaultPeriodEnd);
+      setResolvedEnd(defaultResolvedEnd);
+      setExecutionDate(defaultPeriodEnd);
     }
-  }, [open, selection.latestWorkingDayStart]);
+  }, [open, defaultPeriodEnd, defaultResolvedEnd]);
 
   const handlePeriodEndChange = (value: string) => {
     setPeriodEnd(value);
-    if (value) setResolvedEnd(nextDayAt(value, selection.latestWorkingDayStart));
+    setResolvedEnd(value ? resolveStatementEnd(eligibleTransactions, value) : '');
   };
 
-  const canGenerate = selection.eligibleCount > 0 && Boolean(periodEnd && resolvedEnd && executionDate);
+  const selection = useMemo(
+    () => calculateSelection(resolvedEnd ? getStatementTransactions(eligibleTransactions, resolvedEnd) : []),
+    [eligibleTransactions, resolvedEnd]
+  );
+  const invalidPeriod = Boolean(start && ((periodEnd && periodEnd < start.slice(0, 10)) || (resolvedEnd && resolvedEnd <= start)));
+  const canGenerate = selection.eligibleCount > 0 && Boolean(periodEnd && resolvedEnd && executionDate) && !invalidPeriod;
 
   return (
     <ModalShell
       open={open}
       onClose={onClose}
       title="Generate settlement statement"
-      maxWidth="sm:max-w-[760px]"
+      maxWidth="sm:max-w-[860px]"
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
@@ -73,7 +79,7 @@ const GeneratePayoutStatementModal: FC<GeneratePayoutStatementModalProps> = ({ o
             disabled={!canGenerate}
             onClick={() => onGenerate({ periodEnd, resolvedEnd, executionDate })}
           >
-            Generate & download pain.001
+            {selection.nbOfTxs ? 'Generate & download pain.001' : 'Generate statement'}
           </Button>
         </>
       }
@@ -82,10 +88,7 @@ const GeneratePayoutStatementModal: FC<GeneratePayoutStatementModalProps> = ({ o
         <p className={FIELD_LABEL}>Period start · automatic</p>
         <p className="text-sm">
           <span className="font-semibold tabular-nums">{periodStart}</span>
-          <span className="text-muted-foreground">
-            {' '}
-            — the resolved end of the last non-cancelled statement, so the chain holds with no gap and no overlap
-          </span>
+          <span className="text-muted-foreground"> — the resolved end of the last non-cancelled statement</span>
         </p>
       </div>
 
@@ -95,10 +98,16 @@ const GeneratePayoutStatementModal: FC<GeneratePayoutStatementModalProps> = ({ o
         <DateField label="Execution date" labelClassName={FIELD_LABEL} value={executionDate} onChange={setExecutionDate} />
       </div>
 
+      {invalidPeriod && (
+        <p role="alert" className="text-destructive text-sm">
+          The period end must be on or after the start date, and the resolved end must be after the period start.
+        </p>
+      )}
+
       <div className="overflow-hidden rounded-lg border">
         <table className="w-full text-sm">
           <thead>
-            <tr className="bg-slate-100 dark:bg-[#272727]">
+            <tr className="bg-muted">
               <th className="px-4 py-2.5 text-left font-medium">Selection</th>
               <th className="px-4 py-2.5 text-right font-medium">Value</th>
             </tr>
@@ -117,18 +126,25 @@ const GeneratePayoutStatementModal: FC<GeneratePayoutStatementModalProps> = ({ o
                 </>
               }
             />
-            <SelectionRow label="Organizers who owe → eRačun only, no line in the file" value={selection.owing.length} strong />
             <SelectionRow
-              label="Commission → single self-transfer line, locked → operating account"
-              hint="Σ pleis_net less what organizers who owe pay by eRačun"
-              value={
-                <>
-                  <span className="font-semibold">1</span> line · {formatEuro(selection.commissionLine)}
-                </>
-              }
+              label="Organizers at or below zero"
+              hint="Negative positions carry forward to the next statement."
+              value={selection.owing.length}
+              strong
             />
+            <SelectionRow
+              label="Commission transfer"
+              value={selection.commissionLine ? `1 line · ${formatEuro(selection.commissionLine)}` : 'No commission line'}
+            />
+            {selection.pleisFunding > 0 && (
+              <SelectionRow label="Pleis funding" hint="Operating → locked account" value={formatEuro(selection.pleisFunding)} />
+            )}
             <SelectionRow label="Organizer total" value={formatEuro(selection.organizerTotal)} />
-            <SelectionRow label={`Control sum (NbOfTxs ${selection.nbOfTxs})`} value={formatEuro(selection.controlSum)} strong />
+            <SelectionRow
+              label={`Control sum (NbOfTxs ${selection.nbOfTxs})`}
+              value={formatEuro(selection.nbOfTxs ? selection.controlSum : null)}
+              strong
+            />
           </tbody>
         </table>
       </div>

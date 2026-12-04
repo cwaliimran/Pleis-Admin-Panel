@@ -1,17 +1,15 @@
 'use client';
 
 import TableHeadCustom from '@/components/table/table-head-custom';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useTableSort } from '@/hooks/useTableSort';
-import { SlidersHorizontal } from 'lucide-react';
 import { FC, useMemo } from 'react';
+import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, TransactionFiltersPanel } from '../../advanced-filters';
 import { capturedTimestamp } from '../../forms/format';
-import { FILTER_COUNT_BADGE } from '../../config/theme';
 import { Transaction } from '../../types/types';
 import TransactionHistoryFilters from '../filters/transaction-history-filters';
 import TransactionHistoryPagination from '../pagination/transaction-history-pagination';
@@ -24,7 +22,7 @@ const HEAD_LABEL = [
   { id: 'module', label: 'Module', align: 'left', className: 'min-w-40' },
   { id: 'description', label: 'Description', align: 'left', className: 'min-w-56' },
   { id: 'amount', label: 'Gross', align: 'left', className: 'min-w-32' },
-  { id: 'fees', label: 'Pleis fees', align: 'left', className: 'min-w-44' },
+  { id: 'fees', label: 'Pleis fees', align: 'left', className: 'min-w-54' },
   { id: 'organizerNet', label: 'Organizer net', align: 'left', className: 'min-w-32' },
   { id: 'pleisNet', label: 'Pleis net', align: 'left', className: 'min-w-32' },
   { id: 'payment', label: 'Payment method', align: 'left', className: 'min-w-40' },
@@ -90,13 +88,7 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xl font-semibold">All transactions</h3>
 
-        <Button type="button" variant="outline" onClick={advancedFiltersPanel.onTrue} className="gap-2 rounded-full">
-          <SlidersHorizontal className="h-4 w-4" />
-          <span className="whitespace-nowrap">Filter</span>
-          {activeAdvancedFilterCount > 0 && (
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${FILTER_COUNT_BADGE}`}>{activeAdvancedFilterCount}</span>
-          )}
-        </Button>
+        <HistoryFilterButton activeCount={activeAdvancedFilterCount} onClick={advancedFiltersPanel.onTrue} />
       </div>
 
       <div className="border-b py-4">

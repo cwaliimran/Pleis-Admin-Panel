@@ -1,17 +1,15 @@
 'use client';
 
 import TableHeadCustom from '@/components/table/table-head-custom';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useTableSort } from '@/hooks/useTableSort';
-import { SlidersHorizontal } from 'lucide-react';
 import { FC } from 'react';
+import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, TicketFiltersPanel } from '../../advanced-filters';
-import { FILTER_COUNT_BADGE } from '../../config/theme';
 import { Ticket } from '../../types/types';
 import TicketingHistoryFilters from '../filters/ticketing-history-filters';
 import TicketingHistoryPagination from '../pagination/ticketing-history-pagination';
@@ -87,13 +85,7 @@ const TicketingHistoryTable: FC<TicketingHistoryTableProps> = ({
             <span className="text-sm font-medium">Latest state only</span>
           </div>
 
-          <Button type="button" variant="outline" onClick={advancedFiltersPanel.onTrue} className="gap-2 rounded-full">
-            <SlidersHorizontal className="h-4 w-4" />
-            <span className="whitespace-nowrap">Filter</span>
-            {activeAdvancedFilterCount > 0 && (
-              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${FILTER_COUNT_BADGE}`}>{activeAdvancedFilterCount}</span>
-            )}
-          </Button>
+          <HistoryFilterButton activeCount={activeAdvancedFilterCount} onClick={advancedFiltersPanel.onTrue} />
         </div>
       </div>
 

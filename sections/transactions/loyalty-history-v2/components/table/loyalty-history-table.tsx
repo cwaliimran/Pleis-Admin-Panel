@@ -1,16 +1,14 @@
 'use client';
 
 import TableHeadCustom from '@/components/table/table-head-custom';
-import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useTableSort } from '@/hooks/useTableSort';
-import { SlidersHorizontal } from 'lucide-react';
 import { FC } from 'react';
+import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, LoyaltyFiltersPanel } from '../../advanced-filters';
-import { FILTER_COUNT_BADGE } from '../../config/theme';
 import { LoyaltyEntry } from '../../types/types';
 import LoyaltyHistoryFilters from '../filters/loyalty-history-filters';
 import LoyaltyHistoryPagination from '../pagination/loyalty-history-pagination';
@@ -75,16 +73,7 @@ const LoyaltyHistoryTable: FC<LoyaltyHistoryTableProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xl font-semibold">Point movements</h3>
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={advancedFiltersPanel.onTrue}
-          className="gap-2 rounded-full border-gray-300 bg-white text-black hover:bg-gray-50 dark:border-gray-600 dark:bg-white dark:text-black dark:hover:bg-gray-100"
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          <span className="whitespace-nowrap">Filter</span>
-          {activeAdvancedFilterCount > 0 && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${FILTER_COUNT_BADGE}`}>{activeAdvancedFilterCount}</span>}
-        </Button>
+        <HistoryFilterButton activeCount={activeAdvancedFilterCount} onClick={advancedFiltersPanel.onTrue} />
       </div>
 
       <div className="border-b py-4">

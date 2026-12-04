@@ -1,15 +1,13 @@
 'use client';
 
 import TableHeadCustom, { SortConfig } from '@/components/table/table-head-custom';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
 import { useBoolean } from '@/hooks/useBoolean';
-import { SlidersHorizontal } from 'lucide-react';
 import { FC } from 'react';
+import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, SubscriptionFiltersPanel } from '../../advanced-filters';
-import { FILTER_COUNT_BADGE } from '../../config/theme';
 import { SubscriptionTransaction } from '../../types/types';
 import { QuickFilter } from '../filters/filters';
 import SubscriptionHistoryFilters from '../filters/subscription-history-filters';
@@ -85,16 +83,7 @@ const SubscriptionHistoryTable: FC<SubscriptionHistoryTableProps> = ({
           <p className="text-muted-foreground text-sm">{subtitle}</p>
         </div>
 
-        <Badge
-          onClick={advancedFiltersPanel.onTrue}
-          className="text-md flex cursor-pointer items-center gap-2 self-start rounded-3xl border border-gray-300 bg-white px-4 py-2 text-black hover:bg-gray-50 dark:border-gray-600 dark:bg-white dark:hover:bg-gray-100"
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          <span className="whitespace-nowrap">Filter</span>
-          {activeAdvancedFilterCount > 0 && (
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${FILTER_COUNT_BADGE}`}>{activeAdvancedFilterCount}</span>
-          )}
-        </Badge>
+        <HistoryFilterButton activeCount={activeAdvancedFilterCount} onClick={advancedFiltersPanel.onTrue} />
       </div>
 
       <div className="border-b py-4">

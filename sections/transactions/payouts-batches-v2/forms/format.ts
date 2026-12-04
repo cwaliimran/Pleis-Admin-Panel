@@ -32,3 +32,9 @@ export const nowLabel = (): string => {
   const now = new Date();
   return `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
 };
+
+export const dotsDateTimeToIso = (value: string): string => {
+  const [date, time = '00:00'] = value.split(' ');
+  const [day, month, year] = date.split('.');
+  return year && month && day ? `${year}-${month}-${day}T${time}` : '';
+};

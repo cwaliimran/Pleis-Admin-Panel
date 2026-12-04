@@ -1,17 +1,15 @@
 'use client';
 
 import TableHeadCustom from '@/components/table/table-head-custom';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
 import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useTableSort } from '@/hooks/useTableSort';
-import { SlidersHorizontal } from 'lucide-react';
 import { FC } from 'react';
+import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, ReservationFiltersPanel } from '../../advanced-filters';
-import { FILTER_COUNT_BADGE } from '../../config/theme';
 import { Reservation } from '../../types/types';
 import ReservationHistoryFilters from '../filters/reservation-history-filters';
 import ReservationHistoryPagination from '../pagination/reservation-history-pagination';
@@ -90,16 +88,7 @@ const ReservationHistoryTable: FC<ReservationHistoryTableProps> = ({
             <span className="text-sm font-medium">Latest state only</span>
           </div>
 
-          <Badge
-            onClick={advancedFiltersPanel.onTrue}
-            className="text-md flex cursor-pointer items-center gap-2 rounded-3xl border border-gray-300 bg-white px-4 py-2 text-black hover:bg-gray-50 dark:border-gray-600 dark:bg-white dark:hover:bg-gray-100"
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-            <span className="whitespace-nowrap">Filter</span>
-            {activeAdvancedFilterCount > 0 && (
-              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${FILTER_COUNT_BADGE}`}>{activeAdvancedFilterCount}</span>
-            )}
-          </Badge>
+          <HistoryFilterButton activeCount={activeAdvancedFilterCount} onClick={advancedFiltersPanel.onTrue} />
         </div>
       </div>
 

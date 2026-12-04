@@ -20,9 +20,11 @@ export interface EligibleTransaction {
   organizerCompanyId: string;
   organizerNet: number;
   pleisNet: number;
+  eligibleAt?: string;
+  isCarry?: boolean;
 }
 
-export type StatementLineKind = 'organizer' | 'commission' | 'owing';
+export type StatementLineKind = 'organizer' | 'commission' | 'carried' | 'funding';
 
 export interface StatementLine {
   id: string;
@@ -37,8 +39,9 @@ export interface StatementLine {
 export interface PayoutStatement {
   id: string;
   code: string;
-  fileName: string;
-  msgId: string;
+  fileName: string | null;
+  msgId: string | null;
+  executionDate?: string;
   periodStart: string;
   periodEnd: string;
   resolvedEnd: string;
@@ -48,8 +51,9 @@ export interface PayoutStatement {
   linesCount: number;
   linesNote: string;
   organizerTotal: number;
-  commission: number;
-  controlSum: number;
+  commission: number | null;
+  controlSum: number | null;
+  pleisFunding?: number;
   status: PayoutStatementStatus;
   confirmedAt?: string;
   lines: StatementLine[];

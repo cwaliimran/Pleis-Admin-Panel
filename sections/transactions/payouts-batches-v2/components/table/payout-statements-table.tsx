@@ -8,25 +8,26 @@ import { showSuccess } from '@/utils/toast';
 import Link from 'next/link';
 import { FC, ReactNode } from 'react';
 import { STATEMENT_STATUS_CONFIG } from '../../config/config';
+import { downloadStatement } from '../../forms/download-statement';
 import { formatEuro } from '../../forms/format';
 import { PayoutStatement } from '../../types/types';
 
 const TRANSACTIONS_HISTORY_PATH = '/super-admin/transactions-history-v2';
 
 const HEAD_LABEL = [
-  { id: 'statement', label: 'Statement', align: 'left', className: 'w-[210px] whitespace-nowrap' },
+  { id: 'statement', label: 'Statement', align: 'left', className: 'w-[275px] whitespace-nowrap' },
   { id: 'period', label: 'Period', align: 'left', className: 'w-[200px] whitespace-nowrap' },
   { id: 'generated', label: 'Generated', align: 'left', className: 'w-[160px] whitespace-nowrap' },
   { id: 'transactions', label: 'Transactions', align: 'right', className: 'w-[130px] whitespace-nowrap' },
-  { id: 'lines', label: 'Lines', align: 'left', className: 'w-[200px] whitespace-nowrap' },
+  { id: 'lines', label: 'Lines', align: 'left', className: 'w-[255px] whitespace-nowrap' },
   { id: 'organizerTotal', label: 'Organizer total', align: 'right', className: 'w-[160px] whitespace-nowrap' },
-  { id: 'commission', label: 'Commission', align: 'right', className: 'w-[130px] whitespace-nowrap' },
+  { id: 'commission', label: 'Commission', align: 'right', className: 'w-[175px] whitespace-nowrap' },
   { id: 'controlSum', label: 'Control sum', align: 'right', className: 'w-[150px] whitespace-nowrap' },
-  { id: 'status', label: 'Status', align: 'left', className: 'w-[180px] whitespace-nowrap pl-8!' },
+  { id: 'status', label: 'Status', align: 'left', className: 'w-[185px] whitespace-nowrap' },
   { id: 'actions', label: 'Actions', align: 'right', className: 'w-[220px] whitespace-nowrap' },
 ];
 
-const TABLE_MIN_WIDTH = 'min-w-[1740px]';
+const TABLE_MIN_WIDTH = 'min-w-[1850px]';
 
 const Stack: FC<{ primary: ReactNode; secondary?: ReactNode[]; mono?: boolean; align?: 'left' | 'right' }> = ({
   primary,
@@ -64,9 +65,13 @@ const PayoutStatementsTable: FC<PayoutStatementsTableProps> = ({ data, onViewLin
         </TableRow>
       ) : (
         data.map((statement) => (
-          <TableRow key={statement.id} className="h-16 transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
+          <TableRow key={statement.id} className="hover:bg-muted/50 h-16 transition-colors">
             <TableCell>
-              <Stack mono primary={statement.code} secondary={[statement.fileName, `MsgId ${statement.msgId}`]} />
+              <Stack
+                mono
+                primary={statement.code}
+                secondary={[statement.fileName ? `${statement.fileName} · MsgId ${statement.msgId}` : 'No file built']}
+              />
             </TableCell>
 
             <TableCell>
@@ -100,18 +105,22 @@ const PayoutStatementsTable: FC<PayoutStatementsTableProps> = ({ data, onViewLin
             </TableCell>
 
             <TableCell className="text-right">
-              <span className="text-sm tabular-nums">{formatEuro(statement.commission)}</span>
+              <Stack
+                align="right"
+                primary={<span className="tabular-nums">{formatEuro(statement.commission)}</span>}
+                secondary={[statement.pleisFunding ? `Pleis funding ${formatEuro(statement.pleisFunding)} · operating → locked` : undefined]}
+              />
             </TableCell>
 
             <TableCell>
               <Stack
                 align="right"
                 primary={<span className="font-medium tabular-nums">{formatEuro(statement.controlSum)}</span>}
-                secondary={['what the file moves']}
+                secondary={[statement.fileName ? 'What the file moves' : 'No transfer reaches €0.01']}
               />
             </TableCell>
 
-            <TableCell className="pl-8!">
+            <TableCell>
               <Stack
                 primary={<CustomBadge variant={STATEMENT_STATUS_CONFIG[statement.status]}>{statement.status}</CustomBadge>}
                 secondary={[statement.confirmedAt ? `confirmed ${statement.confirmedAt}` : undefined]}
@@ -130,7 +139,7 @@ const PayoutStatementsTable: FC<PayoutStatementsTableProps> = ({ data, onViewLin
                     </Button>
                   </>
                 )}
-                <Button size="sm" variant="outline" className="h-8" onClick={() => showSuccess(`Downloading ${statement.fileName}`)}>
+                <Button size="sm" variant="outline" className="h-8" disabled={!statement.fileName} onClick={() => downloadStatement(statement)}>
                   pain.001
                 </Button>
                 <Button size="sm" variant="outline" className="h-8" onClick={() => onViewLines(statement)}>
