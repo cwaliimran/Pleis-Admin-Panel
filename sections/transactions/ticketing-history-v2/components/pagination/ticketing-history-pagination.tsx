@@ -19,14 +19,14 @@ const TicketingHistoryPagination: FC<TicketingHistoryPaginationProps> = ({ curre
   };
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
       <p className="text-muted-foreground">
         Showing {shownCount} ticket state{shownCount === 1 ? '' : 's'}
         {latestStateOnly && ' · superseded rows hidden'}
       </p>
 
       <Pagination className="mx-0 w-auto">
-        <PaginationContent>
+        <PaginationContent className="[&_a]:h-7 [&_a]:min-w-7 [&_a]:w-auto [&_a]:text-xs">
           <PaginationItem>
             <PaginationPrevious
               href="#"

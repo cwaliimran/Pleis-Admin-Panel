@@ -1,22 +1,19 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { CurrentUrl } from '@/constant/constant';
 import { useBoolean } from '@/hooks/useBoolean';
-import { API_ROUTES } from '@/store/apiRoutes';
-import { useExcludeLedgerEntryMutation, useGetTransactionLedgerQuery } from '@/store/Reducer/loyalty-transactions-api';
-import { RootState } from '@/store/store';
-import { showError, showSuccess } from '@/utils/toast';
+import { showSuccess } from '@/utils/toast';
 import { CreditCard, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { useSelector } from 'react-redux';
-import { FilterValues, getDefaultFilterValues } from './advanced-filters';
+import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
 import ExcludeTransactionModal from './components/modals/exclude-transaction-modal';
 import TransactionDetailModal from './components/modals/transaction-detail-modal';
 import TransactionStatCard from './components/stats/transaction-stat-card';
 import TransactionHistoryTable from './components/table/transaction-history-table';
-import { formatEuro } from './forms/format';
+import { ALL_MOCK_TRANSACTIONS, MOCK_ORGANIZER_NAME, MOCK_PAGE_SIZE } from './data/mock-data';
+import { matchesDateRange } from './components/filters/filters';
+import { formatEuro, getPleisFees } from './forms/format';
 import { Transaction, TransactionDocument, TransactionStat } from './types/types';
 
 interface TransactionHistoryViewProps {
@@ -25,199 +22,116 @@ interface TransactionHistoryViewProps {
   isOrganizer?: boolean;
 }
 
-const PAGE_SIZE = 25;
-
-// Advanced-filter values (Logging Schema v11.2 names) → stored ledger values.
-const PAYMENT_METHOD_PARAM: Record<string, string> = {
-  card: 'card',
-  apple_pay: 'applePay',
-  google_pay: 'googlePay',
-  cash: 'cash',
-  organizer_pos: 'cardTerminal',
-  organizer_other: 'other',
-  voucher: 'voucher',
-};
-const TRACK_PARAM: Record<string, string> = { payout: 'pleis', offapp: 'offapp' };
-const PAYOUT_STATUS_PARAM: Record<string, string> = { HELD: 'HELD', PENDING: 'PENDING', SETTLED: 'PAID', PAID: 'PAID', EXCLUDED: 'EXCLUDED' };
-
-const asArray = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : value ? [String(value)] : []);
-const joinMapped = (value: unknown, map?: Record<string, string>) =>
-  asArray(value)
-    .map((v) => (map ? map[v] : v))
-    .filter(Boolean)
-    .join(',') || undefined;
-
-const startOfDay = (date: Date) => {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-const addDays = (date: Date, days: number) => {
-  const d = new Date(date);
-  d.setDate(d.getDate() + days);
-  return d;
+const csvCell = (value: string | number | null | undefined) => {
+  const text = String(value ?? '');
+  const safeText = typeof value === 'string' && /^[\s]*[=+@-]/.test(text) ? `'${text}` : text;
+  return `"${safeText.replaceAll('"', '""')}"`;
 };
 
-/** From / To for the period chip; the server compares in UTC, inclusive on both ends. */
-const resolveRange = (period: string, customStart?: Date, customEnd?: Date): { from?: string; to?: string } => {
-  const now = new Date();
-  const today = startOfDay(now);
-  const iso = (d?: Date) => d?.toISOString();
-  switch (period) {
-    case 'current_working_day':
-      return { from: iso(today), to: iso(now) };
-    case 'yesterday':
-      return { from: iso(addDays(today, -1)), to: iso(new Date(today.getTime() - 1)) };
-    case 'last_7_days':
-      return { from: iso(addDays(today, -6)), to: iso(now) };
-    case 'this_month':
-      return { from: iso(new Date(now.getFullYear(), now.getMonth(), 1)), to: iso(now) };
-    case 'last_month':
-      return {
-        from: iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-        to: iso(new Date(new Date(now.getFullYear(), now.getMonth(), 1).getTime() - 1)),
-      };
-    case 'custom_range':
-      return {
-        from: iso(customStart ? startOfDay(customStart) : undefined),
-        to: iso(customEnd ? new Date(startOfDay(customEnd).getTime() + 86_399_999) : undefined),
-      };
-    default:
-      return { from: iso(addDays(today, -29)), to: iso(now) };
-  }
+const downloadFile = (content: Blob, filename: string) => {
+  const url = URL.createObjectURL(content);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
 const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-batches', isOrganizer = false }: TransactionHistoryViewProps) => {
-  const { user } = useSelector((state: RootState) => state.userSlice);
   const [page, setPage] = useState(1);
+  const [transactions, setTransactions] = useState(ALL_MOCK_TRANSACTIONS);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [showDocuments, setShowDocuments] = useState(false);
   const [transactionToExclude, setTransactionToExclude] = useState<Transaction | null>(null);
-  const [isExporting, setIsExporting] = useState(false);
 
   const [dateBasis, setDateBasis] = useState('captured_at');
-  const [period, setPeriod] = useState('last_30_days');
-  const [customStartDate, setCustomStartDate] = useState<Date | undefined>(undefined);
-  const [customEndDate, setCustomEndDate] = useState<Date | undefined>(undefined);
-  const [search, setSearch] = useState('');
+  const [[fromDate, toDate], setDateRange] = useState(['2026-04-01T00:00', '2026-09-01T00:00']);
+  const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
 
   const detailModal = useBoolean();
   const excludeModal = useBoolean();
-  const [excludeLedgerEntry] = useExcludeLedgerEntryMutation();
 
-  const queryParams = useMemo(() => {
-    const range = resolveRange(period, customStartDate, customEndDate);
-    const values = advancedFilters as Record<string, unknown>;
-    const keyword = [search, values.transactionId, values.customer, values.email]
-      .map((v) => (typeof v === 'string' ? v.trim() : ''))
-      .find(Boolean);
-    return {
-      dateBasis,
-      from: range.from,
-      to: range.to,
-      keyword,
-      module: joinMapped(values.module),
-      paymentMethod: joinMapped(values.paymentMethod, PAYMENT_METHOD_PARAM),
-      track: joinMapped(values.settlementTrack, TRACK_PARAM),
-      payoutStatus: joinMapped(values.settlementStatus, PAYOUT_STATUS_PARAM),
-      fiscalizationStatus: joinMapped(values.fiscalizationStatus),
-    };
-  }, [dateBasis, period, customStartDate, customEndDate, search, advancedFilters]);
+  const filteredTransactions = useMemo(
+    () =>
+      transactions
+        .filter((item) => !isOrganizer || item.organization === MOCK_ORGANIZER_NAME)
+        .filter((item) => matchesDateRange(item, dateBasis, fromDate, toDate))
+        .filter((item) => matchesAdvancedFilters(item, advancedFilters)),
+    [transactions, isOrganizer, dateBasis, fromDate, toDate, advancedFilters]
+  );
 
-  const { data, isFetching, refetch } = useGetTransactionLedgerQuery({ isAdmin: !isOrganizer, page, limit: PAGE_SIZE, ...queryParams });
+  const totalRecords = filteredTransactions.length;
+  const totalPages = Math.max(1, Math.ceil(totalRecords / MOCK_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const rows = filteredTransactions.slice((currentPage - 1) * MOCK_PAGE_SIZE, currentPage * MOCK_PAGE_SIZE);
 
-  const rows: Transaction[] = data?.rows ?? [];
-  const totalRecords: number = data?.meta?.total ?? 0;
-  const totalPages: number = data?.meta?.totalPages ?? 1;
-  const stats = data?.stats ?? {};
-
+  const totals = filteredTransactions.reduce(
+    (total, item) => ({
+      gross: total.gross + Math.round(item.amount * 100),
+      organizerNet: total.organizerNet + Math.round((item.organizerNet ?? 0) * 100),
+      pleisGross: total.pleisGross + Math.round((getPleisFees(item.detail.moneySplit) ?? 0) * 100),
+    }),
+    { gross: 0, organizerNet: 0, pleisGross: 0 }
+  );
   const statCards: TransactionStat[] = [
-    { key: 'count', title: 'Transactions', value: String(stats.count ?? 0), raise: '' },
-    { key: 'gross', title: 'Gross', value: formatEuro(stats.gross ?? 0), raise: '' },
-    { key: 'commission', title: 'Commission', value: formatEuro(stats.commission ?? 0), raise: '' },
-    { key: 'organizerNet', title: 'Organizer payout', value: formatEuro(stats.organizerNet ?? 0), raise: '' },
-    ...(isOrganizer
-      ? []
-      : [
-          { key: 'serviceFee', title: 'Service fee', value: formatEuro(stats.serviceFee ?? 0), raise: '' },
-          { key: 'pleisNet', title: 'Pleis net', value: formatEuro(stats.pleisNet ?? 0), raise: '' },
-        ]),
+    { key: 'count', title: 'Total transactions', value: totalRecords.toLocaleString() },
+    { key: 'gross', title: 'Total amount', value: formatEuro(totals.gross / 100) },
+    { key: 'organizerNet', title: 'Organizer net', value: formatEuro(totals.organizerNet / 100) },
+    ...(!isOrganizer ? [{ key: 'pleisGross', title: 'Pleis gross', value: formatEuro(totals.pleisGross / 100) }] : []),
   ];
 
   const resetPage = () => setPage(1);
 
-  const handleExport = async () => {
-    try {
-      setIsExporting(true);
-      const params = new URLSearchParams();
-      Object.entries(queryParams).forEach(([key, value]) => {
-        if (value) params.append(key, String(value));
-      });
-      const base = (CurrentUrl || '').replace(/\/+$/, '');
-      const path = API_ROUTES.TRANSACTION_LEDGER_EXPORT(!isOrganizer).replace(/^\/+/, '');
-      const response = await fetch(`${base}/${path}?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${user?.token}` },
-      });
-      if (!response.ok) throw new Error('Failed to export');
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `pleis-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-      showSuccess('CSV exported');
-    } catch {
-      showError('Could not export the transactions');
-    } finally {
-      setIsExporting(false);
-    }
+  const handleExport = () => {
+    const headings = [
+      'Transaction ID',
+      'Buyer',
+      'Organization',
+      'Module',
+      'Status',
+      'Description',
+      'Gross',
+      'Organizer net',
+      ...(!isOrganizer ? ['Pleis fees', 'Pleis net'] : []),
+      'Payment method',
+      'Settlement',
+      'Fiscalization',
+      'Captured',
+    ];
+    const records = filteredTransactions.map((item) => [
+      item.transactionId,
+      item.user?.name ?? 'Guest',
+      item.organization,
+      item.category,
+      item.status,
+      item.description ?? item.subtype,
+      item.amount,
+      item.organizerNet,
+      ...(!isOrganizer ? [getPleisFees(item.detail.moneySplit), item.pleisNet] : []),
+      item.paymentMethod,
+      item.settlementStatus,
+      item.fiscalizationStatus,
+      item.capturedAt,
+    ]);
+    const csv = [headings, ...records].map((record) => record.map(csvCell).join(',')).join('\r\n');
+    downloadFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'pleis-transactions-demo.csv');
   };
 
-  // View / Download a payment confirmation or invoice PDF (#8). The document
-  // endpoints need the Bearer token, so the PDF is fetched and opened as a blob.
-  const handleOpenDocument = async (document: TransactionDocument, mode: 'view' | 'download') => {
-    const prefix = isOrganizer ? 'organizer' : 'admin';
-    const path = document.id
-      ? `${prefix}/fiscal-documents/invoices/${encodeURIComponent(document.id)}`
-      : document.number
-        ? `${prefix}/fiscal-documents/confirmations/${encodeURIComponent(document.number)}?format=download`
-        : null;
-    if (!path) {
-      showError(`${document.label} is not available yet`);
+  const handleOpenDocument = (document: TransactionDocument, mode: 'view' | 'download') => {
+    const content = ['Sample transaction document', document.label, document.number].filter(Boolean).join('\n');
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    if (mode === 'download') {
+      downloadFile(blob, `${document.number || document.label}.txt`);
       return;
     }
-    // Opened before the await so the browser does not block it as a pop-up.
-    const tab = mode === 'view' ? window.open('', '_blank') : null;
-    try {
-      const base = (CurrentUrl || '').replace(/\/+$/, '');
-      const response = await fetch(`${base}/${path}`, {
-        headers: { Authorization: `Bearer ${user?.token}` },
-      });
-      const type = response.headers.get('content-type') || '';
-      if (!response.ok || !type.includes('pdf')) throw new Error('not_pdf');
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-      if (tab) {
-        tab.location.href = url;
-      } else {
-        const link = window.document.createElement('a');
-        link.href = url;
-        link.download = `${document.number || document.label}.pdf`;
-        window.document.body.appendChild(link);
-        link.click();
-        link.remove();
-      }
-      setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
-    } catch {
-      tab?.close();
-      showError(`Could not open ${document.label}`);
-    }
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
   const handleView = (item: Transaction) => {
+    setShowDocuments(false);
     setSelectedTransaction(item);
     detailModal.onTrue();
   };
@@ -228,11 +142,14 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
   };
 
   const handleDownloadDocuments = (item: Transaction) => {
-    if (!item.detail.fiscalization.documents.length) {
-      showSuccess('No documents available for this transaction');
-      return;
+    const documents = item.detail.fiscalization.documents;
+    if (documents.length === 1) {
+      void handleOpenDocument(documents[0], 'download');
+    } else if (documents.length > 1) {
+      setShowDocuments(true);
+      setSelectedTransaction(item);
+      detailModal.onTrue();
     }
-    handleView(item);
   };
 
   const handleRequestExclude = (item: Transaction) => {
@@ -245,46 +162,56 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
     setTransactionToExclude(null);
   };
 
-  const handleConfirmExclude = async (item: Transaction, reason: string) => {
-    try {
-      await excludeLedgerEntry({ entryId: item.ledgerEntryId || item.id, reason }).unwrap();
-      showSuccess(`Transaction ${item.transactionId} excluded from payout · ${reason}`);
-      handleCloseExclude();
-      refetch();
-    } catch (error: unknown) {
-      showError((error as { data?: { message?: string } })?.data?.message || 'Could not exclude the transaction');
-    }
+  const handleConfirmExclude = (item: Transaction, reason: string) => {
+    const excludedAt = new Date().toISOString();
+    setTransactions((previous) =>
+      previous.map((transaction) =>
+        transaction.id === item.id
+          ? {
+              ...transaction,
+              dates: { ...transaction.dates, excluded_at: excludedAt, updated_at: excludedAt },
+              settlementStatus: 'EXCLUDED',
+              settlementNote: reason,
+              detail: {
+                ...transaction.detail,
+                settlement: { ...transaction.detail.settlement, status: 'EXCLUDED', eligibility: reason },
+              },
+            }
+          : transaction
+      )
+    );
+    showSuccess(`Transaction ${item.transactionId} excluded from the demo payout`);
+    handleCloseExclude();
   };
 
   return (
     <div>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Transaction list</h1>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-            One row per captured payment, every module, including subscription payments.
-            {!isOrganizer && ' Settlement runs from the Payouts & batches screen.'}
-          </p>
-        </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">All transactions</h1>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {!isOrganizer && (
             <Button variant="outline" asChild>
               <Link href={payoutsBatchesHref}>
                 <CreditCard className="h-4 w-4" />
-                Payouts & batches
+                Payouts & billing
               </Link>
             </Button>
           )}
 
-          <Button variant="default" className="bg-primary flex items-center gap-2 text-white" disabled={isExporting} onClick={handleExport}>
+          <Button
+            variant="default"
+            className="bg-primary flex items-center gap-2 text-white"
+            disabled={invalidRange || !totalRecords}
+            onClick={handleExport}
+          >
             <Download className="h-4 w-4" />
-            {isExporting ? 'Exporting…' : 'Export to CSV'}
+            Export to CSV
           </Button>
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-x-4 md:gap-y-4 lg:grid-cols-4">
+      <div className={`mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 ${isOrganizer ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
         {statCards.map((stat) => (
           <TransactionStatCard key={stat.key} stat={stat} />
         ))}
@@ -293,7 +220,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
       <TransactionHistoryTable
         data={rows}
         isOrganizer={isOrganizer}
-        currentPage={Math.min(page, totalPages)}
+        currentPage={currentPage}
         totalPages={totalPages}
         totalRecords={totalRecords}
         shownCount={rows.length}
@@ -306,25 +233,12 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
           setDateBasis(value);
           resetPage();
         }}
-        period={period}
-        onPeriodChange={(value: string) => {
-          setPeriod(value);
+        fromDate={fromDate}
+        toDate={toDate}
+        onDateRangeChange={(from, to) => {
+          setDateRange([from, to]);
           resetPage();
         }}
-        customStartDate={customStartDate}
-        customEndDate={customEndDate}
-        onCustomDateChange={(start: Date | undefined, end: Date | undefined) => {
-          setCustomStartDate(start);
-          setCustomEndDate(end);
-          resetPage();
-        }}
-        search={search}
-        onSearchChange={(value: string) => {
-          setSearch(value);
-          resetPage();
-        }}
-        activePreset={null}
-        onPresetChange={() => undefined}
         advancedFilters={advancedFilters}
         onApplyAdvancedFilters={(values: FilterValues) => {
           setAdvancedFilters(values);
@@ -340,13 +254,19 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
         open={detailModal.value}
         onClose={handleCloseDetail}
         transaction={selectedTransaction}
+        isOrganizer={isOrganizer}
+        showDocuments={showDocuments}
         onOpenDocument={handleOpenDocument}
       />
 
       {!isOrganizer && (
-        <ExcludeTransactionModal open={excludeModal.value} transaction={transactionToExclude} onClose={handleCloseExclude} onConfirm={handleConfirmExclude} />
+        <ExcludeTransactionModal
+          open={excludeModal.value}
+          transaction={transactionToExclude}
+          onClose={handleCloseExclude}
+          onConfirm={handleConfirmExclude}
+        />
       )}
-      {isFetching && <span className="sr-only">Loading transactions</span>}
     </div>
   );
 };

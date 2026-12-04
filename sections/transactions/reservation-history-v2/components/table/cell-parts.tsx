@@ -1,3 +1,4 @@
+import CustomBadge from '@/components/ui/custom-badge';
 import { FC } from 'react';
 import { CONDITION_CONFIG, RESERVATION_TYPE_CONFIG, SETTLEMENT_CONFIG, STATUS_CONFIG, VOUCHER_STATUS_CONFIG } from '../../config/config';
 import { formatEuro } from '../../forms/format';
@@ -15,11 +16,11 @@ export const ReservationTypeCell: FC<{ typeCategory: ReservationTypeCategory; ty
 
 export const ConditionCell: FC<{ condition: ReservationCondition }> = ({ condition }) => {
   const config = CONDITION_CONFIG[condition];
-  return <span className={`rounded-full border px-3 py-1 text-xs font-medium ${config.className}`}>{config.label}</span>;
+  return <CustomBadge variant={config.variant}>{config.label}</CustomBadge>;
 };
 
 export const StatusCell: FC<{ status: ReservationStatus }> = ({ status }) => (
-  <span className={`text-sm font-semibold capitalize ${STATUS_CONFIG[status].className}`}>{status}</span>
+  <CustomBadge variant={STATUS_CONFIG[status].variant}>{status}</CustomBadge>
 );
 
 export const VoucherCell: FC<{ voucher: ReservationVoucher | null }> = ({ voucher }) => {
@@ -27,7 +28,7 @@ export const VoucherCell: FC<{ voucher: ReservationVoucher | null }> = ({ vouche
   return (
     <div className="max-w-52">
       <p className="font-medium">{voucher.code}</p>
-      <p className={`text-xs font-semibold tracking-wide uppercase ${VOUCHER_STATUS_CONFIG[voucher.status].className}`}>{voucher.status}</p>
+      <CustomBadge variant={VOUCHER_STATUS_CONFIG[voucher.status].variant}>{voucher.status}</CustomBadge>
       <p className="text-xs whitespace-normal text-gray-500 dark:text-gray-400">
         {formatEuro(voucher.balance)} / {formatEuro(voucher.prepaidAmount)}
         {voucher.validUntil && ` · ${voucher.validUntil}`}
@@ -39,5 +40,9 @@ export const VoucherCell: FC<{ voucher: ReservationVoucher | null }> = ({ vouche
 export const SettlementCell: FC<{ status: SettlementStatus }> = ({ status }) => {
   if (!status) return <span className="text-gray-400">—</span>;
   const config = SETTLEMENT_CONFIG[status];
-  return <p className={`text-xs font-semibold tracking-wide uppercase ${config.className}`}>{config.label}</p>;
+  return (
+    <CustomBadge variant={config.variant} className="uppercase">
+      {config.label}
+    </CustomBadge>
+  );
 };

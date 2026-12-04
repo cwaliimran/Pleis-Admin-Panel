@@ -3,7 +3,7 @@ import { TransactionHistoryViewV2 } from '@/sections/transactions/transaction-hi
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Transaction List - Pleis',
+  title: 'All transactions - Pleis',
 };
 
 const Page = () => {
@@ -12,7 +12,7 @@ const Page = () => {
       <Header
         links={[
           { name: 'Dashboard', href: '/super-admin' },
-          { name: 'Transaction List', href: '' },
+          { name: 'All transactions', href: '' },
         ]}
       />
 

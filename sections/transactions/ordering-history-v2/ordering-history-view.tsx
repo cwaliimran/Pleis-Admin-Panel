@@ -6,61 +6,70 @@ import { showSuccess } from '@/utils/toast';
 import { Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
+import { matchesDateRange, matchesSearch } from './components/filters/filters';
 import OrderDetailModal from './components/modals/order-detail-modal';
-import { matchesSearch, PresetId, PRESET_OPTIONS } from './components/filters/filters';
 import OrderingHistoryTable from './components/table/ordering-history-table';
-import { ALL_MOCK_ORDERS, MOCK_PAGE_SIZE } from './data/mock-data';
+import { ALL_MOCK_ORDERS, ALL_MOCK_ORDERS_WITH_SUPERSEDED, MOCK_ORGANIZER_COMPANY, MOCK_PAGE_SIZE } from './data/mock-data';
 import { Order } from './types/types';
 
-const OrderingHistoryView = () => {
+interface OrderingHistoryViewProps {
+  isOrganizer?: boolean;
+}
+
+const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) => {
+  const scopeCompany = isOrganizer ? MOCK_ORGANIZER_COMPANY : undefined;
+
   const [page, setPage] = useState(1);
+  const [latestStateOnly, setLatestStateOnly] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   const [dateBasis, setDateBasis] = useState('order_created_at');
-  const [period, setPeriod] = useState('current_working_day');
-  const [customStartDate, setCustomStartDate] = useState<Date | undefined>(undefined);
-  const [customEndDate, setCustomEndDate] = useState<Date | undefined>(undefined);
+  const [fromDate, setFromDate] = useState('2026-04-01T00:00');
+  const [toDate, setToDate] = useState('2026-09-01T00:00');
   const [search, setSearch] = useState('');
-  const [activePreset, setActivePreset] = useState<PresetId | null>(null);
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
 
   const detailModal = useBoolean();
 
   const filteredData = useMemo(() => {
-    const preset = activePreset ? PRESET_OPTIONS.find((option) => option.id === activePreset) : undefined;
+    const source = latestStateOnly ? ALL_MOCK_ORDERS : ALL_MOCK_ORDERS_WITH_SUPERSEDED;
 
-    return ALL_MOCK_ORDERS.filter((order) => matchesSearch(order, search))
-      .filter((order) => !preset || preset.predicate(order))
+    return source
+      .filter((order) => !scopeCompany || order.company === scopeCompany.name)
+      .filter((order) => matchesDateRange(order, dateBasis, fromDate, toDate))
+      .filter((order) => matchesSearch(order, search))
       .filter((order) => matchesAdvancedFilters(order, advancedFilters));
-  }, [search, activePreset, advancedFilters]);
+  }, [scopeCompany, dateBasis, fromDate, toDate, search, advancedFilters, latestStateOnly]);
 
   const totalRecords = filteredData.length;
   const totalPages = Math.max(1, Math.ceil(totalRecords / MOCK_PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const data = filteredData.slice((currentPage - 1) * MOCK_PAGE_SIZE, currentPage * MOCK_PAGE_SIZE);
 
-  const handlePresetChange = (preset: PresetId | null) => {
-    setActivePreset(preset);
+  const handleLatestStateOnlyChange = (value: boolean) => {
+    setLatestStateOnly(value);
     setPage(1);
   };
 
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
+  const handleDateBasisChange = (value: string) => {
+    setDateBasis(value);
     setPage(1);
   };
 
-  const handleCustomDateChange = (start: Date | undefined, end: Date | undefined) => {
-    setCustomStartDate(start);
-    setCustomEndDate(end);
+  const handleDateRangeChange = (from: string, to: string) => {
+    setFromDate(from);
+    setToDate(to);
     setPage(1);
   };
 
-  const handleApplyAdvancedFilters = (values: FilterValues) => {
+  const handleApplyAdvancedFilters = (values: FilterValues, query: string) => {
+    setSearch(query);
     setAdvancedFilters(values);
     setPage(1);
   };
 
   const handleClearAdvancedFilters = () => {
+    setSearch('');
     setAdvancedFilters(getDefaultFilterValues());
     setPage(1);
   };
@@ -77,16 +86,13 @@ const OrderingHistoryView = () => {
 
   return (
     <div>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Ordering history</h1>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-            One row per order round — includes orders that never produced a Pleis payment (cash, organizer POS, rejected). Those route to the off-app
-            track instead of a payout.
-          </p>
-        </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Ordering</h1>
 
-        <Button variant="default" className="bg-primary flex items-center gap-2 text-white" onClick={() => showSuccess('Exporting ordering history to CSV')}>
+        <Button
+          className="flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
+          onClick={() => showSuccess('Exporting ordering history to CSV')}
+        >
           <Download className="h-4 w-4" />
           Export to CSV
         </Button>
@@ -96,24 +102,21 @@ const OrderingHistoryView = () => {
         data={data}
         currentPage={currentPage}
         totalPages={totalPages}
-        totalRecords={totalRecords}
         shownCount={data.length}
+        latestStateOnly={latestStateOnly}
+        onLatestStateOnlyChange={handleLatestStateOnlyChange}
         onPageChange={setPage}
         onView={handleView}
         dateBasis={dateBasis}
-        onDateBasisChange={setDateBasis}
-        period={period}
-        onPeriodChange={setPeriod}
-        customStartDate={customStartDate}
-        customEndDate={customEndDate}
-        onCustomDateChange={handleCustomDateChange}
+        onDateBasisChange={handleDateBasisChange}
+        fromDate={fromDate}
+        toDate={toDate}
+        onDateRangeChange={handleDateRangeChange}
         search={search}
-        onSearchChange={handleSearchChange}
-        activePreset={activePreset}
-        onPresetChange={handlePresetChange}
         advancedFilters={advancedFilters}
         onApplyAdvancedFilters={handleApplyAdvancedFilters}
         onClearAdvancedFilters={handleClearAdvancedFilters}
+        scopeCompanyId={scopeCompany?.id}
       />
 
       <OrderDetailModal open={detailModal.value} onClose={handleCloseDetail} order={selectedOrder} />

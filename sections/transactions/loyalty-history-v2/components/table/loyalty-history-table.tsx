@@ -1,7 +1,7 @@
 'use client';
 
 import TableHeadCustom from '@/components/table/table-head-custom';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
@@ -12,22 +12,21 @@ import { FC } from 'react';
 import { countActiveFilters, FilterValues, LoyaltyFiltersPanel } from '../../advanced-filters';
 import { FILTER_COUNT_BADGE } from '../../config/theme';
 import { LoyaltyEntry } from '../../types/types';
-import { PresetId } from '../filters/filters';
 import LoyaltyHistoryFilters from '../filters/loyalty-history-filters';
 import LoyaltyHistoryPagination from '../pagination/loyalty-history-pagination';
 import LoyaltyHistoryTableRow from './loyalty-history-table-row';
 
 const HEAD_LABEL = [
-  { id: 'scope', label: 'Scope', align: 'left' },
-  { id: 'user', label: 'User', align: 'left', sortable: true, sortKey: 'userName' },
-  { id: 'transactionId', label: 'Transaction ID', align: 'left' },
-  { id: 'entry', label: 'Entry', align: 'left' },
-  { id: 'source', label: 'Source', align: 'left' },
-  { id: 'points', label: 'Points', align: 'left', sortable: true, sortKey: 'points' },
-  { id: 'balanceAfter', label: 'Balance after', align: 'left' },
-  { id: 'reward', label: 'Reward', align: 'left' },
-  { id: 'timestamp', label: 'Timestamp', align: 'left', sortable: true, sortKey: 'timestamp' },
-  { id: 'actions', label: '', align: 'center' },
+  { id: 'scope', label: 'Scope', align: 'left', className: 'w-[140px]' },
+  { id: 'user', label: 'User', align: 'left', className: 'w-[180px]' },
+  { id: 'entryId', label: 'Entry ID', align: 'left', className: 'w-[190px]' },
+  { id: 'entry', label: 'Entry', align: 'left', className: 'w-[150px]' },
+  { id: 'source', label: 'Source', align: 'left', className: 'w-[230px]' },
+  { id: 'points', label: 'Points', align: 'left', className: 'w-[130px]' },
+  { id: 'balanceAfter', label: 'Balance after', align: 'left', className: 'w-[120px]' },
+  { id: 'reward', label: 'Reward', align: 'left', className: 'w-[200px]' },
+  { id: 'timestamp', label: 'Timestamp', align: 'left', sortable: true, sortKey: 'timestamp', className: 'w-[150px]' },
+  { id: 'actions', label: '', align: 'center', className: 'w-[64px]' },
 ];
 
 interface LoyaltyHistoryTableProps {
@@ -36,22 +35,16 @@ interface LoyaltyHistoryTableProps {
   currentPage: number;
   totalPages: number;
   shownCount: number;
-  totalRecords: number;
   onPageChange: (page: number) => void;
   onView: (item: LoyaltyEntry) => void;
   dateBasis: string;
   onDateBasisChange: (value: string) => void;
-  period: string;
-  onPeriodChange: (value: string) => void;
-  customStartDate?: Date;
-  customEndDate?: Date;
-  onCustomDateChange: (start: Date | undefined, end: Date | undefined) => void;
+  fromDate: string;
+  toDate: string;
+  onDateRangeChange: (from: string, to: string) => void;
   search: string;
-  onSearchChange: (value: string) => void;
-  activePreset: PresetId | null;
-  onPresetChange: (preset: PresetId | null) => void;
   advancedFilters: FilterValues;
-  onApplyAdvancedFilters: (values: FilterValues) => void;
+  onApplyAdvancedFilters: (values: FilterValues, search: string) => void;
   onClearAdvancedFilters: () => void;
 }
 
@@ -61,67 +54,54 @@ const LoyaltyHistoryTable: FC<LoyaltyHistoryTableProps> = ({
   currentPage,
   totalPages,
   shownCount,
-  totalRecords,
   onPageChange,
   onView,
   dateBasis,
   onDateBasisChange,
-  period,
-  onPeriodChange,
-  customStartDate,
-  customEndDate,
-  onCustomDateChange,
+  fromDate,
+  toDate,
+  onDateRangeChange,
   search,
-  onSearchChange,
-  activePreset,
-  onPresetChange,
   advancedFilters,
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
 }) => {
   const { sortedData, sortConfig, handleSort } = useTableSort({ data });
   const advancedFiltersPanel = useBoolean(false);
-  const activeAdvancedFilterCount = countActiveFilters(advancedFilters);
+  const activeAdvancedFilterCount = countActiveFilters(advancedFilters) + Number(Boolean(search.trim()));
 
   return (
-    <Card className="dark:bg-secondary mt-5 mb-5 px-2 shadow-md md:px-8">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <h3 className="ml-2 text-xl font-semibold md:ml-0">Loyalty Transaction List</h3>
+    <Card className="dark:bg-secondary my-5 gap-4 px-2 shadow-md md:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-xl font-semibold">Point movements</h3>
 
-        <Badge
+        <Button
+          type="button"
+          variant="outline"
           onClick={advancedFiltersPanel.onTrue}
-          className="text-md flex cursor-pointer items-center gap-2 rounded-3xl border border-gray-300 bg-white px-4 py-2 text-black hover:bg-gray-50 dark:border-gray-600 dark:bg-white dark:hover:bg-gray-100"
+          className="gap-2 rounded-full border-gray-300 bg-white text-black hover:bg-gray-50 dark:border-gray-600 dark:bg-white dark:text-black dark:hover:bg-gray-100"
         >
           <SlidersHorizontal className="h-4 w-4" />
           <span className="whitespace-nowrap">Filter</span>
           {activeAdvancedFilterCount > 0 && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${FILTER_COUNT_BADGE}`}>{activeAdvancedFilterCount}</span>}
-        </Badge>
+        </Button>
       </div>
 
-      <LoyaltyHistoryFilters
-        dateBasis={dateBasis}
-        onDateBasisChange={onDateBasisChange}
-        period={period}
-        onPeriodChange={onPeriodChange}
-        customStartDate={customStartDate}
-        customEndDate={customEndDate}
-        onCustomDateChange={onCustomDateChange}
-        search={search}
-        onSearchChange={onSearchChange}
-        activePreset={activePreset}
-        onPresetChange={onPresetChange}
-      />
+      <div className="border-b py-4">
+        <LoyaltyHistoryFilters dateBasis={dateBasis} onDateBasisChange={onDateBasisChange} fromDate={fromDate} toDate={toDate} onDateRangeChange={onDateRangeChange} />
+      </div>
 
       <LoyaltyFiltersPanel
         open={advancedFiltersPanel.value}
         onOpenChange={advancedFiltersPanel.setValue}
         values={advancedFilters}
+        search={search}
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
       />
 
-      <div className="mt-4 min-h-[45vh] rounded-lg border">
-        <Table className="w-full rounded-md border">
+      <div className="rounded-lg border">
+        <Table className="min-w-[1584px] table-fixed [&_td]:px-4 [&_td]:py-3 [&_th]:px-4">
           <TableHeadCustom headLabel={HEAD_LABEL} onSort={handleSort} sortConfig={sortConfig} />
 
           <TableBodyWrapper loading={loading} colSpan={HEAD_LABEL.length} dataLength={sortedData?.length || 0}>
@@ -132,7 +112,7 @@ const LoyaltyHistoryTable: FC<LoyaltyHistoryTableProps> = ({
         </Table>
       </div>
 
-      <LoyaltyHistoryPagination currentPage={currentPage} totalPages={totalPages} shownCount={shownCount} totalRecords={totalRecords} onPageChange={onPageChange} />
+      <LoyaltyHistoryPagination currentPage={currentPage} totalPages={totalPages} shownCount={shownCount} onPageChange={onPageChange} />
     </Card>
   );
 };

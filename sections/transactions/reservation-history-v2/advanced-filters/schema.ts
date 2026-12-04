@@ -1,20 +1,14 @@
-import { FilterOption, FilterSectionDef, FilterValues } from './types';
+import { FilterFieldDef, FilterOption, FilterSectionDef } from './types';
 
-const ANY_OPTION = { value: 'any', label: 'Any' };
+const ANY_OPTION: FilterOption = { value: 'any', label: 'Any' };
 
-const COMPANY_ORGANIZATIONS: Record<string, FilterOption[]> = {
-  'cabaret-grupa': [{ value: 'pleis-cabaret', label: 'PLEIS Cabaret' }],
-  'nokturno-ugostiteljstvo': [{ value: 'nokturno', label: 'Nokturno' }],
-  'alcatraz-events': [{ value: 'alcatraz-zagreb', label: 'Alcatraz Zagreb' }],
-};
+const pills = (...values: string[]): FilterOption[] => values.map((value) => ({ value, label: value }));
 
-const ORGANIZATION_VENUES: Record<string, FilterOption[]> = {
-  'pleis-cabaret': [{ value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva' }],
-  nokturno: [{ value: 'nokturno-jarun', label: 'Nokturno — Jarun' }],
-  'alcatraz-zagreb': [{ value: 'alcatraz-centar', label: 'Alcatraz — Centar' }],
-};
-
-const isAny = (value: FilterValues[string]): boolean => !value || value === 'any';
+const VENUE_OPTIONS: FilterOption[] = [
+  { value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva', companyId: 'cabaret-grupa' },
+  { value: 'nokturno-jarun', label: 'Nokturno — Jarun', companyId: 'nokturno-ugostiteljstvo' },
+  { value: 'alcatraz-centar', label: 'Alcatraz — Centar', companyId: 'alcatraz-events' },
+];
 
 export const FILTER_SECTIONS: FilterSectionDef[] = [
   {
@@ -24,11 +18,9 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
       {
         id: 'company',
         label: 'Company',
-        type: 'select',
+        type: 'pill',
         superAdminOnly: true,
-        resets: ['organization', 'venue'],
         options: [
-          ANY_OPTION,
           { value: 'cabaret-grupa', label: 'Cabaret Grupa d.o.o.' },
           { value: 'nokturno-ugostiteljstvo', label: 'Nokturno Ugostiteljstvo d.o.o.' },
           { value: 'alcatraz-events', label: 'Alcatraz Events j.d.o.o.' },
@@ -37,18 +29,15 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
       {
         id: 'organization',
         label: 'Organization',
-        type: 'select',
-        resets: ['venue'],
-        disabledWhen: (values) => isAny(values.company),
-        optionsFor: (values) => [ANY_OPTION, ...(COMPANY_ORGANIZATIONS[values.company as string] || [])],
+        type: 'pill',
+        primary: true,
+        options: [
+          { value: 'pleis-cabaret', label: 'PLEIS Cabaret', companyId: 'cabaret-grupa' },
+          { value: 'nokturno', label: 'Nokturno', companyId: 'nokturno-ugostiteljstvo' },
+          { value: 'alcatraz-zagreb', label: 'Alcatraz Zagreb', companyId: 'alcatraz-events' },
+        ],
       },
-      {
-        id: 'venue',
-        label: 'Venue',
-        type: 'select',
-        disabledWhen: (values) => isAny(values.organization),
-        optionsFor: (values) => [ANY_OPTION, ...(ORGANIZATION_VENUES[values.organization as string] || [])],
-      },
+      { id: 'venue', label: 'Venue', type: 'pill', primary: true, options: VENUE_OPTIONS },
       {
         id: 'linkedEvent',
         label: 'Linked event',
@@ -65,13 +54,23 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'reservationType',
         label: 'Reservation type',
         type: 'select',
-        options: [ANY_OPTION, { value: 'standard_table', label: 'Standard table' }, { value: 'vip_booth', label: 'VIP booth' }, { value: 'group_table', label: 'Group table' }],
+        options: [
+          ANY_OPTION,
+          { value: 'standard_table', label: 'Standard table' },
+          { value: 'vip_booth', label: 'VIP booth' },
+          { value: 'group_table', label: 'Group table' },
+        ],
       },
       {
         id: 'timeslot',
         label: 'Timeslot',
         type: 'select',
-        options: [ANY_OPTION, { value: 'first_seating', label: 'First seating' }, { value: 'second_seating', label: 'Second seating' }, { value: 'late_seating', label: 'Late seating' }],
+        options: [
+          ANY_OPTION,
+          { value: 'first_seating', label: 'First seating' },
+          { value: 'second_seating', label: 'Second seating' },
+          { value: 'late_seating', label: 'Late seating' },
+        ],
       },
       { id: 'timeOfDay', label: 'Time of day', type: 'range', unit: 'h' },
     ],
@@ -80,48 +79,28 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
     id: 'reservation',
     label: 'Reservation',
     fields: [
-      {
-        id: 'action',
-        label: 'Action',
-        type: 'pill',
-        options: [
-          { value: 'create', label: 'create' },
-          { value: 'update', label: 'update' },
-          { value: 'cancel', label: 'cancel' },
-          { value: 'refund', label: 'refund' },
-          { value: 'no_show', label: 'no_show' },
-        ],
-      },
+      { id: 'action', label: 'Action', type: 'pill', primary: true, options: pills('create', 'update', 'cancel', 'refund', 'no_show') },
       {
         id: 'status',
         label: 'Status',
         type: 'pill',
-        options: [
-          { value: 'new', label: 'new' },
-          { value: 'awaiting_payment', label: 'awaiting_payment' },
-          { value: 'confirmed', label: 'confirmed' },
-          { value: 'show', label: 'show' },
-          { value: 'no_show', label: 'no_show' },
-          { value: 'cancelled', label: 'cancelled' },
-          { value: 'expired', label: 'expired' },
-        ],
+        primary: true,
+        options: pills('new', 'awaiting_payment', 'confirmed', 'show', 'no_show', 'cancelled', 'expired'),
       },
-      {
-        id: 'condition',
-        label: 'Condition',
-        type: 'pill',
-        options: [
-          { value: 'free', label: 'free' },
-          { value: 'minimum_spend', label: 'minimum_spend' },
-        ],
-      },
+      { id: 'condition', label: 'Condition', type: 'pill', primary: true, options: pills('free', 'minimum_spend') },
       { id: 'partySize', label: 'Party size', type: 'range' },
       { id: 'table', label: 'Table', type: 'text', placeholder: 'Type to match...' },
       {
         id: 'occasion',
         label: 'Occasion',
         type: 'select',
-        options: [ANY_OPTION, { value: 'birthday', label: 'Birthday' }, { value: 'anniversary', label: 'Anniversary' }, { value: 'business', label: 'Business' }, { value: 'other', label: 'Other' }],
+        options: [
+          ANY_OPTION,
+          { value: 'birthday', label: 'Birthday' },
+          { value: 'anniversary', label: 'Anniversary' },
+          { value: 'business', label: 'Business' },
+          { value: 'other', label: 'Other' },
+        ],
       },
       { id: 'hasGuestNote', label: 'Has guest note', type: 'tristate' },
       { id: 'autoConfirmed', label: 'Auto-confirmed', type: 'tristate' },
@@ -135,12 +114,17 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
     fields: [
       { id: 'confirmedBy', label: 'Confirmed by', type: 'text', placeholder: 'User picker, or Auto-confirmed' },
       { id: 'checkedInBy', label: 'Checked in by', type: 'text', placeholder: 'Type to match...' },
-      { id: 'closedBy', label: 'Closed by', type: 'text', placeholder: 'Type to match...', helperText: 'No-show or cancellation.' },
+      { id: 'closedBy', label: 'Closed by', type: 'text', placeholder: 'Type to match...' },
       {
         id: 'staffActionVia',
         label: 'Staff action via',
         type: 'select',
-        options: [ANY_OPTION, { value: 'web_admin_app', label: 'Web admin app' }, { value: 'mobile_staff_app', label: 'Mobile staff app' }, { value: 'auto', label: 'Auto (system)' }],
+        options: [
+          ANY_OPTION,
+          { value: 'web_admin_app', label: 'Web admin app' },
+          { value: 'mobile_staff_app', label: 'Mobile staff app' },
+          { value: 'auto', label: 'Auto (system)' },
+        ],
       },
     ],
   },
@@ -148,19 +132,13 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
     id: 'moneyVoucher',
     label: 'Money & voucher',
     fields: [
-      { id: 'prepaidAmount', label: 'Prepaid amount', type: 'range', unit: 'EUR' },
+      { id: 'prepaidAmount', label: 'Prepaid amount', type: 'range', unit: 'EUR', primary: true },
       {
         id: 'voucherStatus',
         label: 'Voucher status',
         type: 'pill',
-        options: [
-          { value: 'ISSUED', label: 'ISSUED' },
-          { value: 'PARTIALLY_USED', label: 'PARTIALLY_USED' },
-          { value: 'USED', label: 'USED' },
-          { value: 'EXPIRED', label: 'EXPIRED' },
-          { value: 'CANCELLED', label: 'CANCELLED' },
-          { value: 'FORFEITED', label: 'FORFEITED' },
-        ],
+        primary: true,
+        options: pills('ISSUED', 'PARTIALLY_USED', 'USED', 'EXPIRED', 'CANCELLED', 'FORFEITED'),
       },
       { id: 'voucherBalance', label: 'Voucher balance', type: 'range', unit: 'EUR' },
       { id: 'initialValue', label: 'Initial value', type: 'range', unit: 'EUR' },
@@ -169,39 +147,17 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         label: 'Validity',
         type: 'select',
         options: [ANY_OPTION, { value: 'within_window', label: 'Within window' }, { value: 'outside_window', label: 'Outside window' }],
-        helperText: 'Validity is a window, not a status — a voucher can be ISSUED and outside its window at once.',
       },
       { id: 'resolutionReason', label: 'Resolution reason', type: 'tristate' },
       { id: 'unspentBalance', label: 'Unspent balance', type: 'range', unit: 'EUR' },
       { id: 'voucherCode', label: 'Voucher code', type: 'text', placeholder: 'Type to match...' },
-      {
-        id: 'redeemableAt',
-        label: 'Redeemable at',
-        type: 'select',
-        options: [ANY_OPTION, { value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva' }, { value: 'nokturno-jarun', label: 'Nokturno — Jarun' }, { value: 'alcatraz-centar', label: 'Alcatraz — Centar' }],
-      },
-      {
-        id: 'settlementStatus',
-        label: 'Settlement status',
-        type: 'pill',
-        options: [
-          { value: 'HELD', label: 'HELD' },
-          { value: 'PENDING', label: 'PENDING' },
-          { value: 'SETTLED', label: 'SETTLED' },
-          { value: 'EXCLUDED', label: 'EXCLUDED' },
-        ],
-      },
+      { id: 'redeemableAt', label: 'Redeemable at', type: 'select', options: [ANY_OPTION, ...VENUE_OPTIONS] },
+      { id: 'settlementStatus', label: 'Settlement status', type: 'pill', primary: true, options: pills('HELD', 'PENDING', 'SETTLED', 'EXCLUDED') },
       {
         id: 'exclusionReason',
         label: 'Exclusion reason',
         type: 'pill',
-        options: [
-          { value: 'VOUCHER_FUNDED', label: 'VOUCHER_FUNDED' },
-          { value: 'REFUNDED', label: 'REFUNDED' },
-          { value: 'CHARGEBACK', label: 'CHARGEBACK' },
-          { value: 'Manual', label: 'Manual' },
-        ],
-        helperText: 'Every prepaid reservation is EXCLUDED with VOUCHER_FUNDED by design.',
+        options: pills('VOUCHER_FUNDED', 'REFUNDED', 'CHARGEBACK', 'Manual'),
       },
     ],
   },
@@ -209,25 +165,8 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
     id: 'accessCodes',
     label: 'Access codes',
     fields: [
-      {
-        id: 'accessType',
-        label: 'Access type',
-        type: 'pill',
-        options: [
-          { value: 'owner', label: 'owner' },
-          { value: 'guest', label: 'guest' },
-        ],
-      },
-      {
-        id: 'codeStatus',
-        label: 'Code status',
-        type: 'pill',
-        options: [
-          { value: 'active', label: 'active' },
-          { value: 'used', label: 'used' },
-          { value: 'revoked', label: 'revoked' },
-        ],
-      },
+      { id: 'accessType', label: 'Access type', type: 'pill', options: pills('owner', 'guest') },
+      { id: 'codeStatus', label: 'Code status', type: 'pill', options: pills('active', 'used', 'revoked') },
       { id: 'checkedIn', label: 'Checked in', type: 'tristate' },
       { id: 'sharedCodes', label: 'Shared codes', type: 'range' },
       { id: 'grantedBy', label: 'Granted by', type: 'text', placeholder: 'Type to match...' },
@@ -236,7 +175,12 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'scannedVia',
         label: 'Scanned via',
         type: 'select',
-        options: [ANY_OPTION, { value: 'web_admin_app', label: 'Web admin app' }, { value: 'mobile_staff_app', label: 'Mobile staff app' }, { value: 'gate_scanner', label: 'Gate scanner' }],
+        options: [
+          ANY_OPTION,
+          { value: 'web_admin_app', label: 'Web admin app' },
+          { value: 'mobile_staff_app', label: 'Mobile staff app' },
+          { value: 'gate_scanner', label: 'Gate scanner' },
+        ],
       },
       { id: 'accessCode', label: 'Access code', type: 'text', placeholder: 'Type to match...' },
     ],
@@ -252,21 +196,25 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         options: [ANY_OPTION, { value: 'generated', label: 'Generated' }, { value: 'not_generated', label: 'Not generated' }],
       },
       { id: 'carriesVoucherBlock', label: 'Carries voucher block', type: 'tristate' },
-      {
-        id: 'confirmationDelivery',
-        label: 'Confirmation delivery',
-        type: 'pill',
-        options: [
-          { value: 'pending', label: 'pending' },
-          { value: 'sent', label: 'sent' },
-          { value: 'delivered', label: 'delivered' },
-          { value: 'bounced', label: 'bounced' },
-        ],
-      },
+      { id: 'confirmationDelivery', label: 'Confirmation delivery', type: 'pill', options: pills('pending', 'sent', 'delivered', 'bounced') },
     ],
   },
 ];
 
-export const isSectionDisabled = (section: FilterSectionDef, values: FilterValues): boolean => Boolean(section.disabledWhen?.(values));
+const ALL_FIELDS: FilterFieldDef[] = FILTER_SECTIONS.flatMap((section) => section.fields);
 
-export const getFieldById = (id: string) => FILTER_SECTIONS.flatMap((section) => section.fields).find((field) => field.id === id);
+export const getFieldById = (id: string): FilterFieldDef | undefined => ALL_FIELDS.find((field) => field.id === id);
+
+export const getOptionLabel = (fieldId: string, value: string): string | undefined =>
+  getFieldById(fieldId)?.options?.find((option) => option.value === value)?.label;
+
+export const getScopedSections = (companyId?: string): FilterSectionDef[] => {
+  if (!companyId) return FILTER_SECTIONS;
+
+  return FILTER_SECTIONS.map((section) => ({
+    ...section,
+    fields: section.fields
+      .filter((field) => !field.superAdminOnly)
+      .map((field) => ({ ...field, options: field.options?.filter((option) => !option.companyId || option.companyId === companyId) })),
+  }));
+};

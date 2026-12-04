@@ -1,14 +1,15 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { showSuccess } from '@/utils/toast';
 import { Star } from 'lucide-react';
 import { FC, useEffect, useState } from 'react';
+import { MOCK_ORGANIZATIONS } from '../data/mock-data';
 import { FILTER_ACTIVE_SOFT } from '../config/theme';
 import { defaultValueForType, getDefaultFilterValues } from './default-values';
 import FilterSection from './filter-section';
-import { getFieldById, isSectionDisabled, FILTER_SECTIONS } from './schema';
+import { getFieldById, FILTER_SECTIONS } from './schema';
 import { DEFAULT_SAVED_VIEWS } from './saved-views';
 import { FilterValues, SavedFilterView } from './types';
 
@@ -16,15 +17,44 @@ interface TransactionFiltersPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   values: FilterValues;
+  isOrganizer: boolean;
   onApply: (values: FilterValues) => void;
   onClear: () => void;
 }
 
-const TransactionFiltersPanel: FC<TransactionFiltersPanelProps> = ({ open, onOpenChange, values, onApply, onClear }) => {
+const VISIBLE_FILTERS = new Set([
+  'search',
+  'organization',
+  'module',
+  'status',
+  'paymentMethod',
+  'settlementTrack',
+  'settlementStatus',
+  'fiscalizationStatus',
+  'grossAmount',
+]);
+
+const LEDGER_SECTIONS = FILTER_SECTIONS.map((section) => ({
+  ...section,
+  fields: section.fields
+    .filter((field) => VISIBLE_FILTERS.has(field.id))
+    .map((field) => {
+      if (field.id === 'organization') return { ...field, disabledWhen: undefined, optionsFor: undefined };
+      if (field.id === 'paymentMethod') return { ...field, label: 'Instrument', options: field.options?.filter(({ value }) => value !== 'mixed') };
+      return field;
+    }),
+})).filter((section) => section.fields.length);
+
+const TransactionFiltersPanel: FC<TransactionFiltersPanelProps> = ({ open, onOpenChange, values, isOrganizer, onApply, onClear }) => {
   const [draft, setDraft] = useState<FilterValues>(values);
-  const [openSectionId, setOpenSectionId] = useState<string>(FILTER_SECTIONS[0].id);
+  const [closedSections, setClosedSections] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<SavedFilterView[]>(DEFAULT_SAVED_VIEWS);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  const organizationOptions = [{ value: 'any', label: 'All organizations' }, ...MOCK_ORGANIZATIONS.map((name) => ({ value: name, label: name }))];
+  const gross = draft.grossAmount;
+  const invalidGross = Boolean(
+    gross && typeof gross === 'object' && 'min' in gross && gross.min !== '' && gross.max !== '' && Number(gross.min) > Number(gross.max)
+  );
 
   useEffect(() => {
     if (open) setDraft(values);
@@ -68,12 +98,13 @@ const TransactionFiltersPanel: FC<TransactionFiltersPanelProps> = ({ open, onOpe
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-xl md:max-w-2xl">
+      <SheetContent className="dark:bg-secondary flex w-full flex-col gap-0 p-0 sm:max-w-xl md:max-w-2xl">
         <SheetHeader className="border-b border-gray-200 dark:border-gray-700">
-          <SheetTitle>Filters — Transaction list</SheetTitle>
+          <SheetTitle>Filters — All transactions</SheetTitle>
+          <SheetDescription className="sr-only">Choose filters for the transaction list.</SheetDescription>
         </SheetHeader>
 
-        <div className="flex-1 overflow-y-auto px-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4">
           <div className="border-b border-gray-200 py-4 dark:border-gray-700">
             <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">Saved views</p>
             <div className="flex flex-wrap items-center gap-2">
@@ -102,24 +133,36 @@ const TransactionFiltersPanel: FC<TransactionFiltersPanelProps> = ({ open, onOpe
             </div>
           </div>
 
-          {FILTER_SECTIONS.map((section) => (
+          {LEDGER_SECTIONS.filter((section) => !isOrganizer || section.id !== 'scope').map((section) => (
             <FilterSection
               key={section.id}
-              section={section}
-              open={openSectionId === section.id}
-              onToggle={() => setOpenSectionId((prev) => (prev === section.id ? '' : section.id))}
-              disabled={isSectionDisabled(section, draft)}
+              section={
+                section.id === 'scope' ? { ...section, fields: section.fields.map((field) => ({ ...field, options: organizationOptions })) } : section
+              }
+              open={!closedSections.includes(section.id)}
+              onToggle={() =>
+                setClosedSections((previous) =>
+                  previous.includes(section.id) ? previous.filter((id) => id !== section.id) : [...previous, section.id]
+                )
+              }
+              disabled={false}
               values={draft}
               onFieldChange={handleFieldChange}
             />
           ))}
         </div>
 
+        {invalidGross && (
+          <p role="alert" className="text-destructive px-4 pb-2 text-sm">
+            Minimum gross must be on or below maximum gross.
+          </p>
+        )}
+
         <SheetFooter className="flex-row justify-end gap-2 border-t border-gray-200 dark:border-gray-700">
           <Button variant="outline" onClick={handleClearAll}>
             Clear all
           </Button>
-          <Button className="bg-blue-600 text-white hover:bg-blue-700" onClick={handleApply}>
+          <Button className="bg-blue-600 text-white hover:bg-blue-700" disabled={invalidGross} onClick={handleApply}>
             Apply filters
           </Button>
         </SheetFooter>

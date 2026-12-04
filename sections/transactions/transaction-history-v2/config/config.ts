@@ -1,4 +1,5 @@
-import { DocumentCode, FiscalizationStatus, SettlementStatus, TransactionCategory } from '../types/types';
+import type { CustomBadgeVariant } from '@/components/ui/custom-badge';
+import { DocumentCode, FiscalizationStatus, SettlementStatus, TransactionCategory, TransactionStatus } from '../types/types';
 
 export const CATEGORY_CONFIG: Record<TransactionCategory, { label: string; dotClassName: string }> = {
   ticketing: { label: 'Ticketing', dotClassName: 'bg-violet-500' },
@@ -8,17 +9,23 @@ export const CATEGORY_CONFIG: Record<TransactionCategory, { label: string; dotCl
   loyalty: { label: 'Loyalty', dotClassName: 'bg-pink-500' },
 };
 
-export const SETTLEMENT_CONFIG: Record<Exclude<SettlementStatus, null>, { label: string; className: string }> = {
-  PENDING: { label: 'Pending', className: 'text-amber-500' },
-  HELD: { label: 'Held', className: 'text-blue-500' },
-  PAID: { label: 'Paid', className: 'text-green-600 dark:text-green-400' },
-  EXCLUDED: { label: 'Excluded', className: 'text-red-500' },
+export const TRANSACTION_STATUS_VARIANTS: Record<TransactionStatus, CustomBadgeVariant> = {
+  completed: 'success',
+  refunded: 'info',
+  failed: 'error',
 };
 
-export const FISCALIZATION_CONFIG: Record<Exclude<FiscalizationStatus, null>, { label: string; className: string }> = {
-  NOT_FISCALIZED: { label: 'Not Fiscalized', className: 'text-muted-foreground' },
-  FISCALIZED: { label: 'Fiscalized', className: 'text-green-600 dark:text-green-400' },
-  FISCALIZATION_FAILED: { label: 'Fiscalization Failed', className: 'text-red-500' },
+export const SETTLEMENT_VARIANTS: Record<Exclude<SettlementStatus, null>, CustomBadgeVariant> = {
+  PENDING: 'warning',
+  HELD: 'info',
+  PAID: 'success',
+  EXCLUDED: 'error',
+};
+
+export const FISCALIZATION_VARIANTS: Record<Exclude<FiscalizationStatus, null>, CustomBadgeVariant> = {
+  NOT_FISCALIZED: 'default',
+  FISCALIZED: 'success',
+  FISCALIZATION_FAILED: 'error',
 };
 
 export const DOCUMENT_LABEL: Record<DocumentCode, string> = {

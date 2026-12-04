@@ -1,5 +1,8 @@
 export type TransactionCategory = 'ticketing' | 'ordering' | 'reservations' | 'subscriptions' | 'loyalty';
 
+export type TransactionDateBasis =
+  'captured_at' | 'created_at' | 'updated_at' | 'payout_eligible_at' | 'settled_at' | 'fiscalized_at' | 'document_generated_at' | 'excluded_at';
+
 export type TransactionStatus = 'completed' | 'refunded' | 'failed';
 
 export type SettlementStatus = 'PENDING' | 'HELD' | 'PAID' | 'EXCLUDED' | null;
@@ -42,6 +45,9 @@ export interface MoneySplit {
   commissionRate: number | null;
   commissionAmount: number | null;
   organizerNet: number | null;
+  processingFeeAmount?: number;
+  processingFeeRate?: number;
+  pleisGross?: number;
   serviceFeeLabel?: string;
   serviceFeeAmount?: number;
   gatewayCostLabel?: string;
@@ -87,6 +93,26 @@ export interface Transaction {
   organization: string | null;
   category: TransactionCategory;
   subtype: string;
+  description?: string;
+  event?: {
+    name: string;
+    venue: string;
+    startsAt: string;
+    endsAt: string;
+    tickets: {
+      code: string;
+      name: string;
+      status: string;
+      price: number;
+      serviceFee: number;
+      vat: string;
+      holder: string;
+      ownership: string;
+      scans: number;
+      resaleProtection: string;
+    }[];
+  };
+  billing?: { type: string; address: string; language: string; source: string };
   status: TransactionStatus;
   amount: number;
   amountNote?: string;
@@ -102,6 +128,7 @@ export interface Transaction {
   fiscalizationStatus: FiscalizationStatus;
   documents: DocumentCode[];
   capturedAt: string | null;
+  dates?: Partial<Record<Exclude<TransactionDateBasis, 'captured_at'>, string>>;
   detail: TransactionDetail;
 }
 
@@ -110,5 +137,5 @@ export interface TransactionStat {
   title: string;
   value: string;
   note?: string;
-  raise: string;
+  raise?: string;
 }

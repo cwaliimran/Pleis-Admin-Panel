@@ -3,7 +3,7 @@ import { PayoutsBatchesViewV2 } from '@/sections/transactions/payouts-batches-v2
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Payouts & Batches - Pleis',
+  title: 'Payouts & billing - Pleis',
 };
 
 const Page = () => {
@@ -12,7 +12,8 @@ const Page = () => {
       <Header
         links={[
           { name: 'Dashboard', href: '/super-admin' },
-          { name: 'Payouts & Batches', href: '' },
+          { name: 'Transactions', href: '' },
+          { name: 'Payouts & billing', href: '' },
         ]}
       />
 

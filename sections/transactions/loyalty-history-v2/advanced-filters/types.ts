@@ -30,6 +30,7 @@ export interface FilterFieldDef {
   helperText?: string;
   disabledHelperText?: string;
   superAdminOnly?: boolean;
+  primary?: boolean;
   unit?: string;
   triStateLabels?: [string, string, string];
 }

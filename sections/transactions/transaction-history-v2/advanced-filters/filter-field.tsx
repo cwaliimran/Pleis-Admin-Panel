@@ -29,6 +29,7 @@ const PillGroup: FC<{ options: FilterOption[]; value: string[]; onChange: (value
           key={option.value}
           type="button"
           disabled={disabled}
+          aria-pressed={active}
           onClick={() => onChange(active ? value.filter((v) => v !== option.value) : [...value, option.value])}
           className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
             active
@@ -81,7 +82,7 @@ const FilterFieldControl: FC<FilterFieldControlProps> = ({ field, options, value
     case 'select':
       return (
         <Select value={value as string} onValueChange={onChange} disabled={disabled}>
-          <SelectTrigger className="w-full cursor-pointer">
+          <SelectTrigger aria-label={field.label} className="w-full cursor-pointer">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -95,15 +96,39 @@ const FilterFieldControl: FC<FilterFieldControlProps> = ({ field, options, value
       );
 
     case 'text':
-      return <Input value={value as string} disabled={disabled} placeholder={field.placeholder} onChange={(e) => onChange(e.target.value)} />;
+      return (
+        <Input
+          aria-label={field.label}
+          value={value as string}
+          disabled={disabled}
+          placeholder={field.placeholder}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      );
 
     case 'range': {
       const range = value as RangeValue;
       return (
         <div className="flex items-center gap-2">
-          <Input type="number" placeholder="Min" disabled={disabled} value={range.min} onChange={(e) => onChange({ ...range, min: e.target.value })} />
+          <Input
+            type="number"
+            step="0.01"
+            aria-label={`Minimum ${field.label.toLowerCase()}`}
+            placeholder="Min"
+            disabled={disabled}
+            value={range.min}
+            onChange={(e) => onChange({ ...range, min: e.target.value })}
+          />
           <span className="text-muted-foreground text-sm">–</span>
-          <Input type="number" placeholder="Max" disabled={disabled} value={range.max} onChange={(e) => onChange({ ...range, max: e.target.value })} />
+          <Input
+            type="number"
+            step="0.01"
+            aria-label={`Maximum ${field.label.toLowerCase()}`}
+            placeholder="Max"
+            disabled={disabled}
+            value={range.max}
+            onChange={(e) => onChange({ ...range, max: e.target.value })}
+          />
           {field.unit && <span className="text-muted-foreground shrink-0 text-xs">{field.unit}</span>}
         </div>
       );
@@ -113,9 +138,21 @@ const FilterFieldControl: FC<FilterFieldControlProps> = ({ field, options, value
       const range = value as DateRangeValue;
       return (
         <div className="flex items-center gap-2">
-          <Input type="text" placeholder="dd/mm/yyyy" disabled={disabled} value={range.start} onChange={(e) => onChange({ ...range, start: e.target.value })} />
+          <Input
+            type="text"
+            placeholder="dd/mm/yyyy"
+            disabled={disabled}
+            value={range.start}
+            onChange={(e) => onChange({ ...range, start: e.target.value })}
+          />
           <span className="text-muted-foreground text-sm">–</span>
-          <Input type="text" placeholder="dd/mm/yyyy" disabled={disabled} value={range.end} onChange={(e) => onChange({ ...range, end: e.target.value })} />
+          <Input
+            type="text"
+            placeholder="dd/mm/yyyy"
+            disabled={disabled}
+            value={range.end}
+            onChange={(e) => onChange({ ...range, end: e.target.value })}
+          />
         </div>
       );
     }

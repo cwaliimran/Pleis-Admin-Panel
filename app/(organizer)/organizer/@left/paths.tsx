@@ -88,6 +88,11 @@ export const paths = {
     bundles: '/organizer/bundles',
     transactionsHistory: '/organizer/transactions-history',
     transactionsHistoryV2: '/organizer/transactions-history-v2',
+    ticketingHistoryV2: '/organizer/ticketing-history-v2',
+    reservationHistoryV2: '/organizer/reservation-history-v2',
+    loyaltyHistoryV2: '/organizer/loyalty-history-v2',
+    subscriptionHistoryV2: '/organizer/subscription-history-v2',
+    orderingHistoryV2: '/organizer/ordering-history-v2',
 
     reservation: '/organizer/reservation',
     reservationV2: '/organizer/reservation-v2',

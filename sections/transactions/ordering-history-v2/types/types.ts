@@ -1,6 +1,14 @@
 export type OrderStatus = 'sent' | 'preparing' | 'delivered' | 'awaiting_payment' | 'paid' | 'rejected' | 'cancelled';
 
-export type PaymentType = 'pay_now' | 'pay_later' | 'cash_at_venue';
+export type FulfilmentStatus = 'pending' | 'confirmed' | 'delivered' | 'rejected' | 'cancelled';
+
+export type PaymentStatus = 'unpaid' | 'paid';
+
+export type ChangedVia = 'guest_app' | 'mobile_staff_app' | 'web_admin_app';
+
+export type SettlementTrack = 'payout' | 'offapp' | 'none';
+
+export type PaymentType = 'pay_now' | 'pay_later';
 
 export type DeliveryMethod = 'counter_pickup' | 'table_delivery' | 'to_go';
 
@@ -57,17 +65,21 @@ export interface Order {
   totalNote?: string;
   tipAmount?: number;
   voucherDiscount?: number;
-  status: OrderStatus;
+  stateLabel: string;
+  fulfilment: FulfilmentStatus;
+  payment: PaymentStatus;
   cancelReason?: CancelReason;
   customerNotified?: boolean;
-  handledBy?: string;
-  handledVia?: string;
-  settlementTrack: 'payout' | 'offapp';
+  handledBy: string;
+  handledVia: ChangedVia;
+  settlementTrack: SettlementTrack;
   settlementStatus: SettlementStatus;
   fiscalizationStatus: FiscalizationStatus;
   hasGuestNote: boolean;
   loyaltyPointsAwarded: boolean;
   linkedReservation: boolean;
   createdAt: string;
+  createdAtIso: string;
+  isLatestState: boolean;
   detail: OrderDetail;
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { showSuccess } from '@/utils/toast';
 import { Star } from 'lucide-react';
@@ -16,19 +18,24 @@ interface TicketFiltersPanelProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   values: FilterValues;
-  onApply: (values: FilterValues) => void;
+  search: string;
+  onApply: (values: FilterValues, search: string) => void;
   onClear: () => void;
 }
 
-const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, values, onApply, onClear }) => {
+const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, values, search, onApply, onClear }) => {
+  const [draftSearch, setDraftSearch] = useState(search);
   const [draft, setDraft] = useState<FilterValues>(values);
   const [openSectionId, setOpenSectionId] = useState<string>(FILTER_SECTIONS[0].id);
   const [savedViews, setSavedViews] = useState<SavedFilterView[]>(DEFAULT_SAVED_VIEWS);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open) setDraft(values);
-  }, [open, values]);
+    if (open) {
+      setDraft(values);
+      setDraftSearch(search);
+    }
+  }, [open, values, search]);
 
   const handleFieldChange = (fieldId: string, value: FilterValues[string]) => {
     setDraft((prev) => {
@@ -55,25 +62,36 @@ const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, v
   };
 
   const handleApply = () => {
-    onApply(draft);
+    onApply(draft, draftSearch);
     onOpenChange(false);
   };
 
   const handleClearAll = () => {
     const cleared = getDefaultFilterValues();
     setDraft(cleared);
+    setDraftSearch('');
     setActiveViewId(null);
     onClear();
   };
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-xl md:max-w-2xl">
+      <SheetContent className="dark:bg-secondary flex w-full flex-col gap-0 p-0 sm:max-w-xl md:max-w-2xl">
         <SheetHeader className="border-b border-gray-200 dark:border-gray-700">
           <SheetTitle>Filters — Ticketing</SheetTitle>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-4">
+          <div className="space-y-2 border-b py-4">
+            <Label htmlFor="ticket-filter-search">Search</Label>
+            <Input
+              id="ticket-filter-search"
+              type="search"
+              value={draftSearch}
+              onChange={(event) => setDraftSearch(event.target.value)}
+              placeholder="Ticket ID, Billko item code, owner name or email, event"
+            />
+          </div>
           <div className="border-b border-gray-200 py-4 dark:border-gray-700">
             <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">Saved views</p>
             <div className="flex flex-wrap items-center gap-2">

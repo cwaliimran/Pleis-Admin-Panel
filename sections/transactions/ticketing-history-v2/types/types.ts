@@ -98,6 +98,10 @@ export interface Ticket {
   billkoErrors: boolean;
   hasStorno: boolean;
   createdAt: string;
+  scannedAt?: string;
+  eventStartAt: string;
+  eventEndAt?: string;
+  supersededAt?: string;
   isLatestState: boolean;
   detail: TicketDetail;
 }

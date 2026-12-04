@@ -268,16 +268,18 @@ export const menuGroups: MenuGroup[] = [
     key: paths.organizer.users.list,
     icon: Calendar,
   },
-  // Requirement Set v13.8 #1 / #8 / #10: one "Transaction list", own company only, live Monri data.
-  // {
-  //   label: 'Transaction history',
-  //   key: paths.organizer.transactionsHistory,
-  //   icon: FileClock,
-  // },
   {
-    label: 'Transaction list',
+    label: 'Transactions',
     key: paths.organizer.transactionsHistoryV2,
     icon: FileClock,
+    items: [
+      { title: 'All transactions', url: paths.organizer.transactionsHistoryV2 },
+      { title: 'Ticketing', url: paths.organizer.ticketingHistoryV2 },
+      { title: 'Reservations', url: paths.organizer.reservationHistoryV2 },
+      { title: 'Ordering', url: paths.organizer.orderingHistoryV2 },
+      { title: 'Loyalty', url: paths.organizer.loyaltyHistoryV2 },
+      { title: 'Subscription', url: paths.organizer.subscriptionHistoryV2 },
+    ],
   },
   {
     label: 'Bundles',

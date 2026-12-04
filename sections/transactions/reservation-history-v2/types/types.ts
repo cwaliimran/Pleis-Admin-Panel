@@ -51,6 +51,7 @@ export interface Reservation {
   venue: string;
   isToday: boolean;
   slotNote: string;
+  slotStartsAt: string;
   reservationTypeCategory: ReservationTypeCategory;
   reservationTypeLabel: string;
   guests: number;

@@ -1,39 +1,30 @@
+import CustomBadge from '@/components/ui/custom-badge';
 import { FC } from 'react';
-import { CATEGORY_CONFIG, DOCUMENT_LABEL, FISCALIZATION_CONFIG, SETTLEMENT_CONFIG } from '../../config/config';
-import { DocumentCode, FiscalizationStatus, SettlementStatus, TransactionCategory } from '../../types/types';
+import { CATEGORY_CONFIG, DOCUMENT_LABEL, FISCALIZATION_VARIANTS, SETTLEMENT_VARIANTS, TRANSACTION_STATUS_VARIANTS } from '../../config/config';
+import { DocumentCode, FiscalizationStatus, SettlementStatus, TransactionCategory, TransactionStatus } from '../../types/types';
 
-export const CategoryTypeCell: FC<{ category: TransactionCategory; subtype: string; status: string }> = ({ category, subtype, status }) => {
+export const CategoryTypeCell: FC<{ category: TransactionCategory; status: TransactionStatus }> = ({ category, status }) => {
   const config = CATEGORY_CONFIG[category];
   return (
-    <div>
+    <div className="space-y-1">
       <div className="flex items-center gap-2 font-medium">
-        <span className={`h-2 w-2 rounded-full ${config.dotClassName}`} />
+        <span className={`size-2 shrink-0 rounded-full ${config.dotClassName}`} />
         {config.label}
       </div>
-      <p className="text-xs break-words whitespace-normal text-gray-500 dark:text-gray-400">
-        {subtype} · <span className="font-medium">{status}</span>
-      </p>
+      <CustomBadge variant={TRANSACTION_STATUS_VARIANTS[status]}>{status}</CustomBadge>
     </div>
   );
 };
 
-export const SettlementCell: FC<{ status: SettlementStatus; note?: string }> = ({ status, note }) => {
-  if (!status) return <span className="text-gray-400">—</span>;
-  const config = SETTLEMENT_CONFIG[status];
-  return (
-    <div>
-      <p className={`text-xs font-semibold tracking-wide uppercase ${config.className}`}>{status}</p>
-      {/* Reason codes like RESERVATION_ACT_NOT_COMMISSIONED have no spaces: allow a line break after each underscore. */}
-      {note && <p className="mt-0.5 text-xs break-words whitespace-normal text-gray-500 dark:text-gray-400">{note.replace(/_/g, '_​')}</p>}
-    </div>
-  );
-};
+export const SettlementCell: FC<{ status: SettlementStatus; note?: string }> = ({ status, note }) => (
+  <div className="space-y-1">
+    {status ? <CustomBadge variant={SETTLEMENT_VARIANTS[status]}>{status}</CustomBadge> : <span className="text-muted-foreground">—</span>}
+    {note && <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{note}</p>}
+  </div>
+);
 
-export const FiscalizationCell: FC<{ status: FiscalizationStatus }> = ({ status }) => {
-  if (!status) return <span className="text-gray-400">—</span>;
-  const config = FISCALIZATION_CONFIG[status];
-  return <p className={`text-xs font-semibold tracking-wide uppercase ${config.className}`}>{status}</p>;
-};
+export const FiscalizationCell: FC<{ status: FiscalizationStatus }> = ({ status }) =>
+  status ? <CustomBadge variant={FISCALIZATION_VARIANTS[status]}>{status}</CustomBadge> : <span className="text-muted-foreground">—</span>;
 
 export const DocumentBadges: FC<{ documents: DocumentCode[] }> = ({ documents }) => {
   if (!documents.length) return <span className="text-gray-400">—</span>;

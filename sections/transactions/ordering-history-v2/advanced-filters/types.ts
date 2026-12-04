@@ -1,4 +1,4 @@
-export type FilterFieldType = 'pill' | 'select' | 'text' | 'range' | 'tristate' | 'date-range';
+export type FilterFieldType = 'pill' | 'select' | 'text' | 'range' | 'tristate';
 
 export type TriState = 'any' | 'yes' | 'no';
 
@@ -7,15 +7,10 @@ export interface RangeValue {
   max: string;
 }
 
-export interface DateRangeValue {
-  start: string;
-  end: string;
-}
-
 export interface FilterOption {
   value: string;
   label: string;
-  superAdminOnly?: boolean;
+  companyId?: string;
 }
 
 export interface FilterFieldDef {
@@ -23,27 +18,19 @@ export interface FilterFieldDef {
   label: string;
   type: FilterFieldType;
   options?: FilterOption[];
-  optionsFor?: (values: FilterValues) => FilterOption[];
-  disabledWhen?: (values: FilterValues) => boolean;
-  resets?: string[];
   placeholder?: string;
-  helperText?: string;
-  disabledHelperText?: string;
-  superAdminOnly?: boolean;
   unit?: string;
-  triStateLabels?: [string, string, string];
+  primary?: boolean;
+  superAdminOnly?: boolean;
 }
 
 export interface FilterSectionDef {
   id: string;
   label: string;
-  superAdminOnly?: boolean;
-  disabledWhen?: (values: FilterValues) => boolean;
-  disabledHelperText?: string;
   fields: FilterFieldDef[];
 }
 
-export type FilterValue = string[] | string | RangeValue | DateRangeValue;
+export type FilterValue = string[] | string | RangeValue;
 
 export type FilterValues = Record<string, FilterValue>;
 

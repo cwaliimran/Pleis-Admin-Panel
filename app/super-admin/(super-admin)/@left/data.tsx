@@ -560,65 +560,70 @@ export const menuGroups: MenuGroup[] = [
     items: [
       // Requirement Set v13.8 #1 / #10: one "Transaction list", populated from live Monri data.
       {
-        title: 'Transaction list',
+        title: 'All Transactions v1',
+        url: paths.superAdmin.transactionsHistory,
+        icon: UsersRound,
+      },
+      {
+        title: 'All Transactions v2',
         url: paths.superAdmin.transactionsHistoryV2,
         icon: UsersRound,
       },
-      // {
-      //   title: 'Transactions list',
-      //   url: paths.superAdmin.transactionsHistory,
-      //   icon: UsersRound,
-      // },
       // {
       //   title: 'Payouts & batches v1',
       //   url: paths.superAdmin.payoutsBatches,
       //   icon: UsersRound,
       // },
-      // {
-      //   title: 'Payouts & batches v2',
-      //   url: paths.superAdmin.payoutsBatchesV2,
-      //   icon: UsersRound,
-      // },
+      {
+        title: 'Payouts & billing',
+        url: paths.superAdmin.payoutsBatchesV2,
+        icon: UsersRound,
+      },
       // {
       //   title: 'Ticketing history v1',
       //   url: paths.superAdmin.ticketingHistory,
       //   icon: UsersRound,
       // },
-      // {
-      //   title: 'Ticketing history',
-      //   url: paths.superAdmin.ticketingHistoryV2,
-      //   icon: UsersRound,
-      // },
+      {
+        title: 'Ticketing',
+        url: paths.superAdmin.ticketingHistoryV2,
+        icon: UsersRound,
+      },
       // {
       //   title: 'Reservation history v1',
       //   url: paths.superAdmin.reservationHistory,
       //   icon: UsersRound,
       // },
-      // {
-      //   title: 'Reservation history',
-      //   url: paths.superAdmin.reservationHistoryV2,
-      //   icon: UsersRound,
-      // },
+      {
+        title: 'Reservation',
+        url: paths.superAdmin.reservationHistoryV2,
+        icon: UsersRound,
+      },
       // {
       //   title: 'Ordering history v1',
       //   url: paths.superAdmin.orderingHistory,
       //   icon: UsersRound,
       // },
-      // {
-      //   title: 'Ordering history',
-      //   url: paths.superAdmin.orderingHistoryV2,
-      //   icon: UsersRound,
-      // },
+      {
+        title: 'Ordering',
+        url: paths.superAdmin.orderingHistoryV2,
+        icon: UsersRound,
+      },
       // {
       //   title: 'Loyalty history v1',
       //   url: paths.superAdmin.loyaltyHistory,
       //   icon: UsersRound,
       // },
-      // {
-      //   title: 'Loyalty history',
-      //   url: paths.superAdmin.loyaltyHistoryV2,
-      //   icon: UsersRound,
-      // },
+      {
+        title: 'Loyalty',
+        url: paths.superAdmin.loyaltyHistoryV2,
+        icon: UsersRound,
+      },
+      {
+        title: 'Subscription',
+        url: paths.superAdmin.subscriptionHistoryV2,
+        icon: UsersRound,
+      },
     ],
   },
   // {

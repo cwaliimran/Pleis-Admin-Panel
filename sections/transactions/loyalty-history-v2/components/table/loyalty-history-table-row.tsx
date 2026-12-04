@@ -4,7 +4,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { Eye } from 'lucide-react';
 import { FC } from 'react';
 import { LoyaltyEntry } from '../../types/types';
-import { EntryTypeCell, PointsCell, RewardCell, ScopeCell } from './cell-parts';
+import { BalanceCell, EntryTypeCell, PointsCell, RewardCell, ScopeCell, SourceCell, Stack, TimestampCell } from './cell-parts';
 
 interface LoyaltyHistoryTableRowProps {
   item: LoyaltyEntry;
@@ -12,56 +12,59 @@ interface LoyaltyHistoryTableRowProps {
 }
 
 const LoyaltyHistoryTableRow: FC<LoyaltyHistoryTableRowProps> = ({ item, onView }) => (
-  <TableRow className="h-14 w-full transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
-    <TableCell className="text-left">
+  <TableRow className="h-16 transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
+    <TableCell>
       <ScopeCell scope={item.scope} clubName={item.clubName} />
     </TableCell>
 
-    <TableCell className="max-w-40 text-left whitespace-normal">
-      <p className="font-medium">{item.userName}</p>
-      <p className="text-xs text-gray-500 dark:text-gray-400">{item.userClubTier}</p>
+    <TableCell>
+      <Stack primary={<span className="font-medium">{item.userName}</span>} secondary={[item.userClubTier]} />
     </TableCell>
 
-    <TableCell className="max-w-40 text-left whitespace-normal">
-      <p className="font-mono text-xs">{item.transactionId || '—'}</p>
+    <TableCell>
+      {item.transactionId ? (
+        <span title={item.transactionId} className="block truncate font-mono text-xs">
+          {item.transactionId}
+        </span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      )}
     </TableCell>
 
-    <TableCell className="max-w-45 text-left whitespace-normal">
+    <TableCell>
       <EntryTypeCell entryType={item.entryType} />
     </TableCell>
 
-    <TableCell className="max-w-48 text-left whitespace-normal">
-      <p className="font-medium">{item.sourceType}</p>
-      <p className="text-xs text-gray-500 dark:text-gray-400">{item.sourceNote}</p>
+    <TableCell>
+      <SourceCell entry={item} />
     </TableCell>
 
-    <TableCell className="text-left">
+    <TableCell>
       <PointsCell points={item.points} note={item.pointsNote} />
     </TableCell>
 
-    <TableCell className="text-left">
-      <p className="font-medium">{item.balanceAfter}</p>
-      {item.balanceNote && <p className="text-xs text-gray-500 dark:text-gray-400">{item.balanceNote}</p>}
+    <TableCell>
+      <BalanceCell balance={item.balanceAfter} note={item.balanceNote} />
     </TableCell>
 
-    <TableCell className="max-w-48 text-left whitespace-normal">
+    <TableCell>
       <RewardCell reward={item.reward} />
     </TableCell>
 
-    <TableCell className="text-left">
-      {item.timestamp}
-      {item.expiresNote && <p className="text-xs text-gray-500 dark:text-gray-400">{item.expiresNote}</p>}
+    <TableCell>
+      <TimestampCell timestamp={item.timestamp} expiresNote={item.expiresNote} />
     </TableCell>
 
     <TableCell>
       <div className="flex items-center justify-center">
         <button
           title="View details"
+          aria-label={`View loyalty entry for ${item.userName}`}
           type="button"
           onClick={() => onView(item)}
-          className="cursor-pointer rounded-md bg-gray-100 p-1.5 transition hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700"
+          className="bg-muted/60 hover:bg-muted cursor-pointer rounded-full border p-1.5 transition"
         >
-          <Eye className="h-4 w-4 text-gray-700 dark:text-gray-200" />
+          <Eye className="size-3.5" />
         </button>
       </div>
     </TableCell>

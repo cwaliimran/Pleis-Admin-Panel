@@ -1,13 +1,12 @@
 'use client';
 
-import { TruncatedTransactionModal } from '@/components/common/transaction-id-modal';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { Ban, Download, Eye, MoreVertical } from 'lucide-react';
 import { FC } from 'react';
 import { CategoryTypeCell, DocumentBadges, FiscalizationCell, SettlementCell } from './cell-parts';
-import { formatEuro, formatPercent } from '../../forms/format';
+import { formatEuro, formatPercent, getPleisFees } from '../../forms/format';
 import { Transaction } from '../../types/types';
 
 interface TransactionHistoryTableRowProps {
@@ -19,70 +18,85 @@ interface TransactionHistoryTableRowProps {
 }
 
 const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({ item, onView, onDownloadDocuments, onExclude, isOrganizer = false }) => {
-  const isGuest = !item.user;
+  const { moneySplit, fiscalization } = item.detail;
 
   return (
-    <TableRow className="h-14 w-full transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
-      <TableCell className="min-w-60 text-left whitespace-normal">
-        <p className="font-medium break-words">{isGuest ? 'Guest' : item.user!.name}</p>
-        {/* Emails have no spaces; break-all keeps them inside the cell instead of running into Organization. */}
-        <p className="text-xs break-all text-gray-500 dark:text-gray-400">{isGuest ? '— no account' : item.user!.email}</p>
+    <TableRow className="hover:bg-muted/50">
+      <TableCell className="max-w-52 [overflow-wrap:anywhere] whitespace-normal">
+        <span className="font-medium">{item.user?.name || 'Guest'}</span>
       </TableCell>
 
-      <TableCell className="min-w-48 text-left break-words whitespace-normal">{item.organization || '—'}</TableCell>
+      <TableCell className="max-w-52 [overflow-wrap:anywhere] whitespace-normal">{item.organization || '—'}</TableCell>
 
-      <TableCell className="text-left">
-        <p className="font-medium">{item.transactionId}</p>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          <TruncatedTransactionModal text={item.reference} maxLength={22} title="Transaction Reference" />
-        </p>
+      <TableCell className="max-w-44 [overflow-wrap:anywhere] whitespace-normal">
+        <span className="font-mono text-xs">{item.transactionId}</span>
       </TableCell>
 
-      <TableCell className="min-w-60 text-left whitespace-normal">
-        <CategoryTypeCell category={item.category} subtype={item.subtype} status={item.status} />
+      <TableCell>
+        <CategoryTypeCell category={item.category} status={item.status} />
       </TableCell>
 
-      <TableCell className="max-w-40 text-left whitespace-normal">
-        <p className="font-medium">{formatEuro(item.amount)}</p>
-        {item.amountNote && <p className="text-xs text-gray-500 dark:text-gray-400">{item.amountNote}</p>}
+      <TableCell className="text-muted-foreground max-w-72 [overflow-wrap:anywhere] whitespace-normal">
+        {item.description || item.subtype?.replaceAll('_', ' ') || '—'}
       </TableCell>
 
-      <TableCell className="text-left">
-        <p className="font-medium">{formatPercent(item.commissionRate)}</p>
-        {item.commissionAmount !== null && <p className="text-xs text-gray-500 dark:text-gray-400">{formatEuro(item.commissionAmount)}</p>}
+      <TableCell className="max-w-44 whitespace-normal">
+        <p className="font-medium tabular-nums">{formatEuro(item.amount)}</p>
+        {item.amountNote && <p className="text-muted-foreground mt-1 text-xs">{item.amountNote}</p>}
       </TableCell>
 
-      <TableCell className="text-left">{formatEuro(item.organizerNet)}</TableCell>
+      <TableCell className="max-w-56 whitespace-normal">
+        <p className="font-medium tabular-nums">{formatEuro(isOrganizer ? item.commissionAmount : getPleisFees(moneySplit))}</p>
+        <div className="text-muted-foreground mt-1 space-y-0.5 text-xs tabular-nums">
+          {item.commissionAmount != null && !isOrganizer && (
+            <p>
+              Commission {formatEuro(item.commissionAmount)}
+              {item.commissionRate != null && ` · ${formatPercent(item.commissionRate)}`}
+            </p>
+          )}
+          {isOrganizer && item.commissionRate != null && <p>{formatPercent(item.commissionRate)}</p>}
+          {!isOrganizer && moneySplit.processingFeeAmount != null && (
+            <p>
+              Processing {formatEuro(moneySplit.processingFeeAmount)}
+              {moneySplit.processingFeeRate != null && ` · ${formatPercent(moneySplit.processingFeeRate)}`}
+            </p>
+          )}
+          {!isOrganizer && moneySplit.serviceFeeAmount != null && <p>Service fee {formatEuro(moneySplit.serviceFeeAmount)}</p>}
+        </div>
+      </TableCell>
+
+      <TableCell className="tabular-nums">{formatEuro(item.organizerNet)}</TableCell>
 
       {!isOrganizer && (
-        <TableCell className="max-w-35 text-left whitespace-normal">
-          <p className="font-medium">{item.pleisNet == null ? '—' : formatEuro(item.pleisNet)}</p>
-          {item.pleisNetNote && <p className="text-xs text-gray-500 dark:text-gray-400">{item.pleisNetNote}</p>}
+        <TableCell className="max-w-44 whitespace-normal tabular-nums">
+          <p className="font-medium">{formatEuro(item.pleisNet)}</p>
+          {item.pleisNetNote && <p className="text-muted-foreground text-xs">{item.pleisNetNote}</p>}
         </TableCell>
       )}
 
-      <TableCell className="min-w-56 text-left whitespace-normal">
+      <TableCell className="max-w-48 whitespace-normal">
         <p className="break-words">{item.paymentMethod || '—'}</p>
-        {item.paymentSubNote && <p className="text-xs break-words text-gray-500 dark:text-gray-400">{item.paymentSubNote}</p>}
+        {item.paymentSubNote && <p className="text-muted-foreground text-xs break-words">{item.paymentSubNote}</p>}
       </TableCell>
 
-      <TableCell className="min-w-64 text-left whitespace-normal">
+      <TableCell className="max-w-72 whitespace-normal">
         <SettlementCell status={item.settlementStatus} note={item.settlementNote} />
       </TableCell>
 
-      <TableCell className="min-w-40 pl-4 text-left">
+      <TableCell>
         <FiscalizationCell status={item.fiscalizationStatus} />
       </TableCell>
 
-      <TableCell className="max-w-32 text-left whitespace-normal">
+      <TableCell className="max-w-44 whitespace-normal">
         <DocumentBadges documents={item.documents} />
       </TableCell>
 
-      <TableCell className="text-left">{item.capturedAt || '—'}</TableCell>
+      <TableCell className="tabular-nums">{item.capturedAt || '—'}</TableCell>
 
       <TableCell>
         <div className="flex items-center justify-center gap-1">
           <button
+            aria-label={`View transaction ${item.transactionId}`}
             title="View details"
             type="button"
             onClick={() => onView(item)}
@@ -93,7 +107,7 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({ item,
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-7 w-7">
+              <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={`Actions for transaction ${item.transactionId}`}>
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -102,7 +116,7 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({ item,
                 <Eye />
                 View details
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onDownloadDocuments(item)}>
+              <DropdownMenuItem disabled={!fiscalization.documents.length} onClick={() => onDownloadDocuments(item)}>
                 <Download />
                 Download documents
               </DropdownMenuItem>

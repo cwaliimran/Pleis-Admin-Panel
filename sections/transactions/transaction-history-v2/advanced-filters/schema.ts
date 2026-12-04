@@ -18,6 +18,11 @@ const isAny = (value: FilterValues[string]): boolean => !value || value === 'any
 
 export const FILTER_SECTIONS: FilterSectionDef[] = [
   {
+    id: 'search',
+    label: 'Search',
+    fields: [{ id: 'search', label: 'Search', type: 'text', placeholder: 'Transaction ID, reference, name or email' }],
+  },
+  {
     id: 'scope',
     label: 'Scope',
     fields: [
@@ -117,13 +122,23 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'refundRelationship',
         label: 'Refund relationship',
         type: 'select',
-        options: [ANY_OPTION, { value: 'is_refund', label: 'Is a refund' }, { value: 'is_refunded', label: 'Is refunded' }, { value: 'unrelated', label: 'Not related' }],
+        options: [
+          ANY_OPTION,
+          { value: 'is_refund', label: 'Is a refund' },
+          { value: 'is_refunded', label: 'Is refunded' },
+          { value: 'unrelated', label: 'Not related' },
+        ],
       },
       {
         id: 'payLaterParent',
         label: 'Pay-later parent',
         type: 'select',
-        options: [ANY_OPTION, { value: 'is_parent', label: 'Is a pay-later parent' }, { value: 'is_child', label: 'Is a pay-later child' }, { value: 'unrelated', label: 'Not related' }],
+        options: [
+          ANY_OPTION,
+          { value: 'is_parent', label: 'Is a pay-later parent' },
+          { value: 'is_child', label: 'Is a pay-later child' },
+          { value: 'unrelated', label: 'Not related' },
+        ],
       },
       {
         id: 'language',
@@ -164,7 +179,6 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         label: 'Address completeness',
         type: 'select',
         options: [ANY_OPTION, { value: 'complete', label: 'Complete' }, { value: 'incomplete', label: 'Incomplete' }],
-        helperText: 'Incomplete = requires a Billko invoice and is missing street, number, city, postal code or country.',
       },
     ],
   },
@@ -223,15 +237,21 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
       { id: 'failureCode', label: 'Failure code', type: 'text', placeholder: 'e.g. card_declined' },
       { id: 'attemptCount', label: 'Attempt count', type: 'range' },
       { id: 'partialCapture', label: 'Partial capture', type: 'tristate' },
-      { id: 'awaitingWebhook', label: 'Awaiting webhook', type: 'tristate', helperText: 'Non-terminal status with webhook_received_at null.' },
+      { id: 'awaitingWebhook', label: 'Awaiting webhook', type: 'tristate' },
       { id: 'voucherApplied', label: 'Voucher applied', type: 'tristate' },
       { id: 'voucherCode', label: 'Voucher code', type: 'text', placeholder: 'Type to match...' },
-      { id: 'registeredByStaff', label: 'Registered by staff', type: 'text', placeholder: 'Type to match...', helperText: 'Cash and organizer POS only.' },
+      { id: 'registeredByStaff', label: 'Registered by staff', type: 'text', placeholder: 'Type to match...' },
       {
         id: 'registeredVia',
         label: 'Registered via',
         type: 'select',
-        options: [ANY_OPTION, { value: 'web', label: 'Web' }, { value: 'mobile_app', label: 'Mobile app' }, { value: 'staff_app', label: 'Staff app' }, { value: 'api', label: 'API' }],
+        options: [
+          ANY_OPTION,
+          { value: 'web', label: 'Web' },
+          { value: 'mobile_app', label: 'Mobile app' },
+          { value: 'staff_app', label: 'Staff app' },
+          { value: 'api', label: 'API' },
+        ],
       },
     ],
   },
@@ -258,7 +278,6 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
           { value: 'SETTLED', label: 'SETTLED' },
           { value: 'EXCLUDED', label: 'EXCLUDED' },
         ],
-        helperText: 'SETTLED shows as PAID on the payout track and FISCALIZED on the off-app track.',
       },
       {
         id: 'batch',
@@ -286,7 +305,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
           { value: 'CANCELLED', label: 'CANCELLED' },
         ],
       },
-      { id: 'serviceCompleted', label: 'Service completed', type: 'tristate', helperText: 'No = payout_eligible_at is null.' },
+      { id: 'serviceCompleted', label: 'Service completed', type: 'tristate' },
       {
         id: 'exclusionReason',
         label: 'Exclusion reason',
@@ -297,7 +316,6 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
           { value: 'VOUCHER_FUNDED', label: 'VOUCHER_FUNDED' },
           { value: 'manual', label: 'Manual' },
         ],
-        helperText: 'A min-spend reservation is always EXCLUDED with VOUCHER_FUNDED — by design, not an error.',
       },
       {
         id: 'excludedBy',
@@ -337,7 +355,13 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'documentTypePresent',
         label: 'Document type present',
         type: 'select',
-        options: [ANY_OPTION, { value: 'invoice', label: 'Invoice' }, { value: 'confirmation', label: 'Confirmation' }, { value: 'credit_note', label: 'Credit note' }, { value: 'e_invoice', label: 'e-Invoice' }],
+        options: [
+          ANY_OPTION,
+          { value: 'invoice', label: 'Invoice' },
+          { value: 'confirmation', label: 'Confirmation' },
+          { value: 'credit_note', label: 'Credit note' },
+          { value: 'e_invoice', label: 'e-Invoice' },
+        ],
       },
       {
         id: 'invoiceRole',
@@ -365,12 +389,18 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         ],
       },
       { id: 'billkoErrors', label: 'Billko errors', type: 'tristate' },
-      { id: 'missingFiscalNumber', label: 'Missing fiscal number', type: 'tristate', helperText: 'Invoice exists without a JIR.' },
+      { id: 'missingFiscalNumber', label: 'Missing fiscal number', type: 'tristate' },
       {
         id: 'confirmationStatus',
         label: 'Confirmation status',
         type: 'select',
-        options: [ANY_OPTION, { value: 'not_sent', label: 'Not sent' }, { value: 'sent', label: 'Sent' }, { value: 'delivered', label: 'Delivered' }, { value: 'bounced', label: 'Bounced' }],
+        options: [
+          ANY_OPTION,
+          { value: 'not_sent', label: 'Not sent' },
+          { value: 'sent', label: 'Sent' },
+          { value: 'delivered', label: 'Delivered' },
+          { value: 'bounced', label: 'Bounced' },
+        ],
       },
       {
         id: 'emailDelivery',
@@ -397,11 +427,10 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         label: 'Negative Pleis net',
         type: 'tristate',
         superAdminOnly: true,
-        helperText: 'Expected on zero-commission lines — the gateway 1% is absorbed by Pleis.',
       },
       { id: 'serviceFee', label: 'Service fee', type: 'range', unit: 'EUR', superAdminOnly: true },
       { id: 'tip', label: 'Tip', type: 'range', unit: 'EUR' },
-      { id: 'commissionRate', label: 'Commission rate', type: 'range', unit: '%', helperText: 'Zero commission is valid — the organizer receives the full amount.' },
+      { id: 'commissionRate', label: 'Commission rate', type: 'range', unit: '%' },
       { id: 'gatewayCost', label: 'Gateway cost', type: 'range', unit: 'EUR', superAdminOnly: true },
       { id: 'promoCodeApplied', label: 'Promo code applied', type: 'tristate' },
       { id: 'promoDiscount', label: 'Promo discount', type: 'range', unit: 'EUR' },

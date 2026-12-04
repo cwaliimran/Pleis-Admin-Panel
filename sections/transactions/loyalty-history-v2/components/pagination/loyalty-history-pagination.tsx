@@ -3,29 +3,26 @@
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { FC } from 'react';
 
+const MAX_PAGES_TO_SHOW = 5;
+
 interface LoyaltyHistoryPaginationProps {
   currentPage: number;
   totalPages: number;
   shownCount: number;
-  totalRecords: number;
   onPageChange: (page: number) => void;
 }
 
-const LoyaltyHistoryPagination: FC<LoyaltyHistoryPaginationProps> = ({ currentPage, totalPages, totalRecords, onPageChange }) => {
-  const getPageNumbers = () => {
-    const maxPagesToShow = 5;
-    const end = Math.min(totalPages, maxPagesToShow);
-    return Array.from({ length: end }, (_, i) => i + 1);
-  };
+const LoyaltyHistoryPagination: FC<LoyaltyHistoryPaginationProps> = ({ currentPage, totalPages, shownCount, onPageChange }) => {
+  const pageNumbers = Array.from({ length: Math.min(totalPages, MAX_PAGES_TO_SHOW) }, (_, i) => i + 1);
 
   return (
-    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
       <p className="text-muted-foreground">
-        Page {currentPage} of {totalPages} | Total: {totalRecords} · Local + Global show two rows per purchase — that is correct
+        Showing {shownCount} point movement{shownCount === 1 ? '' : 's'} · Local + Global show two rows per purchase — that is correct
       </p>
 
       <Pagination className="mx-0 w-auto">
-        <PaginationContent>
+        <PaginationContent className="[&_a]:h-7 [&_a]:w-auto [&_a]:min-w-7 [&_a]:text-xs">
           <PaginationItem>
             <PaginationPrevious
               href="#"
@@ -38,7 +35,7 @@ const LoyaltyHistoryPagination: FC<LoyaltyHistoryPaginationProps> = ({ currentPa
             />
           </PaginationItem>
 
-          {getPageNumbers().map((pageNum) => (
+          {pageNumbers.map((pageNum) => (
             <PaginationItem key={pageNum}>
               <PaginationLink
                 href="#"
@@ -53,7 +50,7 @@ const LoyaltyHistoryPagination: FC<LoyaltyHistoryPaginationProps> = ({ currentPa
             </PaginationItem>
           ))}
 
-          {totalPages > 5 && (
+          {totalPages > MAX_PAGES_TO_SHOW && (
             <PaginationItem>
               <PaginationEllipsis />
             </PaginationItem>

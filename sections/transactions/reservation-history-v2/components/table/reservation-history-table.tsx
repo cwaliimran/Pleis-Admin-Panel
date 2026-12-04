@@ -13,7 +13,6 @@ import { FC } from 'react';
 import { countActiveFilters, FilterValues, ReservationFiltersPanel } from '../../advanced-filters';
 import { FILTER_COUNT_BADGE } from '../../config/theme';
 import { Reservation } from '../../types/types';
-import { PresetId } from '../filters/filters';
 import ReservationHistoryFilters from '../filters/reservation-history-filters';
 import ReservationHistoryPagination from '../pagination/reservation-history-pagination';
 import ReservationHistoryTableRow from './reservation-history-table-row';
@@ -42,17 +41,12 @@ interface ReservationHistoryTableProps {
   onView: (item: Reservation) => void;
   dateBasis: string;
   onDateBasisChange: (value: string) => void;
-  period: string;
-  onPeriodChange: (value: string) => void;
-  customStartDate?: Date;
-  customEndDate?: Date;
-  onCustomDateChange: (start: Date | undefined, end: Date | undefined) => void;
+  fromDate: string;
+  toDate: string;
+  onDateRangeChange: (from: string, to: string) => void;
   search: string;
-  onSearchChange: (value: string) => void;
-  activePreset: PresetId | null;
-  onPresetChange: (preset: PresetId | null) => void;
   advancedFilters: FilterValues;
-  onApplyAdvancedFilters: (values: FilterValues) => void;
+  onApplyAdvancedFilters: (values: FilterValues, search: string) => void;
   onClearAdvancedFilters: () => void;
 }
 
@@ -68,27 +62,22 @@ const ReservationHistoryTable: FC<ReservationHistoryTableProps> = ({
   onView,
   dateBasis,
   onDateBasisChange,
-  period,
-  onPeriodChange,
-  customStartDate,
-  customEndDate,
-  onCustomDateChange,
+  fromDate,
+  toDate,
+  onDateRangeChange,
   search,
-  onSearchChange,
-  activePreset,
-  onPresetChange,
   advancedFilters,
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
 }) => {
   const { sortedData, sortConfig, handleSort } = useTableSort({ data });
   const advancedFiltersPanel = useBoolean(false);
-  const activeAdvancedFilterCount = countActiveFilters(advancedFilters);
+  const activeAdvancedFilterCount = countActiveFilters(advancedFilters) + Number(Boolean(search.trim()));
 
   return (
-    <Card className="dark:bg-secondary mt-5 mb-5 px-2 shadow-md md:px-8">
+    <Card className="dark:bg-secondary my-5 gap-4 px-2 shadow-md md:px-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <h3 className="ml-2 text-xl font-semibold md:ml-0">Reservation List</h3>
+        <h3 className="ml-2 text-xl font-semibold md:ml-0">Reservation states</h3>
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
@@ -114,29 +103,26 @@ const ReservationHistoryTable: FC<ReservationHistoryTableProps> = ({
         </div>
       </div>
 
-      <ReservationHistoryFilters
-        dateBasis={dateBasis}
-        onDateBasisChange={onDateBasisChange}
-        period={period}
-        onPeriodChange={onPeriodChange}
-        customStartDate={customStartDate}
-        customEndDate={customEndDate}
-        onCustomDateChange={onCustomDateChange}
-        search={search}
-        onSearchChange={onSearchChange}
-        activePreset={activePreset}
-        onPresetChange={onPresetChange}
-      />
+      <div className="border-b py-4">
+        <ReservationHistoryFilters
+          dateBasis={dateBasis}
+          onDateBasisChange={onDateBasisChange}
+          fromDate={fromDate}
+          toDate={toDate}
+          onDateRangeChange={onDateRangeChange}
+        />
+      </div>
 
       <ReservationFiltersPanel
         open={advancedFiltersPanel.value}
         onOpenChange={advancedFiltersPanel.setValue}
         values={advancedFilters}
+        search={search}
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
       />
 
-      <div className="mt-4 min-h-[45vh] rounded-lg border">
+      <div className="min-h-[45vh] rounded-lg border">
         <Table className="w-full rounded-md border">
           <TableHeadCustom headLabel={HEAD_LABEL} onSort={handleSort} sortConfig={sortConfig} />
 

@@ -1,18 +1,25 @@
 'use client';
 
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination';
 import { FC } from 'react';
-import { MOCK_TIMEZONE_NOTE } from '../../data/mock-data';
 
 interface OrderingHistoryPaginationProps {
   currentPage: number;
   totalPages: number;
-  totalRecords: number;
   shownCount: number;
+  latestStateOnly: boolean;
   onPageChange: (page: number) => void;
 }
 
-const OrderingHistoryPagination: FC<OrderingHistoryPaginationProps> = ({ currentPage, totalPages, totalRecords, shownCount, onPageChange }) => {
+const OrderingHistoryPagination: FC<OrderingHistoryPaginationProps> = ({ currentPage, totalPages, shownCount, latestStateOnly, onPageChange }) => {
   const getPageNumbers = () => {
     const maxPagesToShow = 4;
     const end = Math.min(totalPages, maxPagesToShow);
@@ -22,7 +29,10 @@ const OrderingHistoryPagination: FC<OrderingHistoryPaginationProps> = ({ current
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
       <p className="text-muted-foreground">
-        Page {currentPage} of {totalPages} | Showing {shownCount} of {totalRecords} · {MOCK_TIMEZONE_NOTE}
+        Showing {shownCount} row{shownCount === 1 ? '' : 's'}
+        {latestStateOnly && ' · latest state per order round'}
+        <span className="mx-2">·</span>
+        Money on a later round covers the round; the transaction gross covers the whole tab
       </p>
 
       <Pagination className="mx-0 w-auto">

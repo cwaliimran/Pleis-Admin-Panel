@@ -12,7 +12,8 @@ const Page = () => {
       <Header
         links={[
           { name: 'Dashboard', href: '/super-admin' },
-          { name: 'Ordering History', href: '' },
+          { name: 'Transactions', href: '/super-admin/transactions' },
+          { name: 'Ordering', href: '' },
         ]}
       />
 

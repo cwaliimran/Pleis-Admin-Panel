@@ -3,190 +3,163 @@
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
 import { showSuccess } from '@/utils/toast';
-import { FileText, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import FiscalizeModal from './components/modals/fiscalize-modal';
-import GenerateOffAppBatchModal from './components/modals/generate-off-app-batch-modal';
-import GeneratePayoutStatementModal from './components/modals/generate-payout-statement-modal';
+import GeneratePayoutStatementModal, { GenerateStatementInput } from './components/modals/generate-payout-statement-modal';
+import StatementLinesModal from './components/modals/statement-lines-modal';
 import PayoutsStatCard from './components/stats/payouts-stat-card';
-import PayoutsCard, { PayoutsTab } from './components/table/payouts-card';
-import {
-  INITIAL_ELIGIBLE_TRANSACTIONS,
-  INITIAL_FISCALIZE_QUEUE,
-  INITIAL_OFF_APP_BATCHES,
-  INITIAL_OFF_APP_ORDERS,
-  INITIAL_PAYOUT_STATEMENTS,
-  OFF_APP_COMMISSION_RATE,
-} from './data/mock-data';
-import { formatEuro } from './forms/format';
-import { EligibleTransaction, OffAppBatch, OffAppOrder, PayoutStatement } from './types/types';
-
-const formatDots = (isoDate: string): string => {
-  const [year, month, day] = isoDate.split('-');
-  return `${day}.${month}.${year}`;
-};
-
-const formatCompact = (isoDate: string): string => isoDate.replaceAll('-', '');
-
-const nowLabel = (): string => {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
-};
+import PayoutsCard from './components/table/payouts-card';
+import { WHITE_PILL_BUTTON } from './config/config';
+import { CURRENT_USER, INITIAL_ELIGIBLE_TRANSACTIONS, INITIAL_FISCALIZE_QUEUE, INITIAL_PAYOUT_STATEMENTS, INITIAL_SETTLED_FISCALIZED } from './data/mock-data';
+import { formatEuro, isoDateTimeToDots, isoDateToDots, nowLabel } from './forms/format';
+import { buildSettlementSelection } from './forms/settlement';
+import { EligibleTransaction, FiscalizeQueueItem, PayoutStatement } from './types/types';
 
 const PayoutsBatchesView = () => {
-  const [activeTab, setActiveTab] = useState<PayoutsTab>('statements');
   const [eligibleTransactions, setEligibleTransactions] = useState<EligibleTransaction[]>(INITIAL_ELIGIBLE_TRANSACTIONS);
-  const [offAppOrders, setOffAppOrders] = useState<OffAppOrder[]>(INITIAL_OFF_APP_ORDERS);
-  const [fiscalizeQueue, setFiscalizeQueue] = useState(INITIAL_FISCALIZE_QUEUE);
+  const [fiscalizeQueue, setFiscalizeQueue] = useState<FiscalizeQueueItem[]>(INITIAL_FISCALIZE_QUEUE);
   const [payoutStatements, setPayoutStatements] = useState<PayoutStatement[]>(INITIAL_PAYOUT_STATEMENTS);
-  const [offAppBatches, setOffAppBatches] = useState<OffAppBatch[]>(INITIAL_OFF_APP_BATCHES);
+  const [settledFiscalizedCount, setSettledFiscalizedCount] = useState(INITIAL_SETTLED_FISCALIZED);
+  const [linesStatement, setLinesStatement] = useState<PayoutStatement | null>(null);
 
   const fiscalizeModal = useBoolean();
   const generateStatementModal = useBoolean();
-  const generateBatchModal = useBoolean();
+  const linesModal = useBoolean();
 
-  const readyForPayoutTotal = useMemo(() => eligibleTransactions.reduce((sum, t) => sum + t.organizerNet, 0), [eligibleTransactions]);
-  const pendingStatementsCount = useMemo(() => payoutStatements.filter((s) => s.status === 'PENDING').length, [payoutStatements]);
-  const hasPendingOffAppBatch = useMemo(() => offAppBatches.some((b) => b.status === 'PENDING'), [offAppBatches]);
+  const selection = useMemo(() => buildSettlementSelection(eligibleTransactions), [eligibleTransactions]);
+  const pendingStatementsCount = payoutStatements.filter((statement) => statement.status === 'PENDING').length;
+  const nextPeriodStart = payoutStatements.find((statement) => statement.status !== 'CANCELLED')?.resolvedEnd ?? '—';
 
   const handleRunFiscalize = () => {
     showSuccess(`Fiscalized ${fiscalizeQueue.length} transaction(s)`);
+    setSettledFiscalizedCount((prev) => prev + fiscalizeQueue.length);
     setFiscalizeQueue([]);
     fiscalizeModal.onFalse();
   };
 
-  const handleGenerateStatement = (periodEnd: string, executionDate: string) => {
-    const organizerCompanies = new Set(eligibleTransactions.map((t) => t.organizerCompany));
-    const organizerTotal = eligibleTransactions.reduce((sum, t) => sum + t.organizerNet, 0);
-    const commission = eligibleTransactions.reduce((sum, t) => sum + t.commissionAmount, 0);
-    const compact = formatCompact(periodEnd);
+  const handleGenerateStatement = ({ periodEnd, resolvedEnd }: GenerateStatementInput) => {
+    const compact = periodEnd.replaceAll('-', '');
 
     const newStatement: PayoutStatement = {
-      id: `pb-${periodEnd}`,
-      code: `PB-${formatDots(periodEnd).split('.').reverse().join('-')}`,
+      id: `pb-${periodEnd}-${Date.now()}`,
+      code: `PB-${periodEnd}`,
       fileName: `INST.${compact}.0001.xml`,
       msgId: `INST${compact}0001`,
-      periodStart: '01.07.2026',
-      periodEnd: formatDots(periodEnd),
+      periodStart: nextPeriodStart.split(' ')[0],
+      periodEnd: isoDateToDots(periodEnd),
+      resolvedEnd: isoDateTimeToDots(resolvedEnd),
       generatedAt: nowLabel(),
-      generatedBy: 'Suheer Zahid',
-      transactionsCount: eligibleTransactions.length,
-      linesCount: organizerCompanies.size + 1,
-      linesNote: `${organizerCompanies.size} organizers + 1 commission`,
-      organizerTotal,
-      commission,
-      controlSum: organizerTotal + commission,
+      generatedBy: CURRENT_USER,
+      transactionsCount: selection.eligibleCount,
+      linesCount: selection.nbOfTxs,
+      linesNote: `${selection.inCredit.length} in credit + 1 commission · ${selection.owing.length} eRačun only`,
+      organizerTotal: selection.organizerTotal,
+      commission: selection.pleisNetTotal,
+      controlSum: selection.controlSum,
       status: 'PENDING',
+      lines: selection.lines,
+      transactions: eligibleTransactions,
     };
 
     setPayoutStatements((prev) => [newStatement, ...prev]);
     setEligibleTransactions([]);
     showSuccess(`${newStatement.fileName} generated and downloaded`);
     generateStatementModal.onFalse();
-    void executionDate;
   };
 
   const handleConfirmStatement = (id: string) => {
-    setPayoutStatements((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'PAID', confirmedAt: nowLabel() } : s)));
-    showSuccess('Statement confirmed — transactions marked PAID OUT');
+    const statement = payoutStatements.find((item) => item.id === id);
+    if (!statement) return;
+
+    setPayoutStatements((prev) => prev.map((item) => (item.id === id ? { ...item, status: 'CONFIRMED', confirmedAt: nowLabel() } : item)));
+    setFiscalizeQueue((prev) => [
+      ...prev,
+      ...statement.transactions.map((transaction) => ({
+        transactionId: transaction.transactionId,
+        module: transaction.module,
+        statement: statement.code,
+        currentStatus: 'NOT_FISCALIZED' as const,
+        pleisNet: transaction.pleisNet,
+      })),
+    ]);
+    showSuccess(`${statement.code} confirmed — transactions marked SETTLED`);
   };
 
   const handleCancelStatement = (id: string) => {
-    setPayoutStatements((prev) => prev.map((s) => (s.id === id ? { ...s, status: 'CANCELLED' } : s)));
-    showSuccess('Statement cancelled');
+    const statement = payoutStatements.find((item) => item.id === id);
+    if (!statement) return;
+
+    setPayoutStatements((prev) => prev.map((item) => (item.id === id ? { ...item, status: 'CANCELLED' } : item)));
+    setEligibleTransactions((prev) => [...statement.transactions, ...prev]);
+    showSuccess(`${statement.code} cancelled — transactions returned to the next statement`);
   };
 
-  const handleGenerateBatch = (periodEnd: string) => {
-    const organizerCompanies = new Set(offAppOrders.map((o) => o.organizerCompany));
-    const orderValue = offAppOrders.reduce((sum, o) => sum + o.orderValue, 0);
-    const commission = Math.round(orderValue * OFF_APP_COMMISSION_RATE * 100) / 100;
-
-    const newBatch: OffAppBatch = {
-      id: `ob-${periodEnd}`,
-      code: `OB-${formatDots(periodEnd).split('.').reverse().join('-')}`,
-      periodStart: '01.07.2026',
-      periodEnd: formatDots(periodEnd),
-      generatedAt: nowLabel(),
-      generatedBy: 'Suheer Zahid',
-      ordersCount: offAppOrders.length,
-      offAppOrderValue: orderValue,
-      pleisCommission: commission,
-      linesCount: organizerCompanies.size,
-      status: 'PENDING',
-    };
-
-    setOffAppBatches((prev) => [newBatch, ...prev]);
-    setOffAppOrders([]);
-    showSuccess(`${newBatch.code} generated with verification report`);
-    generateBatchModal.onFalse();
+  const handleViewLines = (statement: PayoutStatement) => {
+    setLinesStatement(statement);
+    linesModal.onTrue();
   };
 
-  const handleConfirmBatch = (id: string) => {
-    setOffAppBatches((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'CONFIRMED', confirmedAt: nowLabel() } : b)));
-    showSuccess('Batch confirmed and fiscalized');
-  };
-
-  const handleCancelBatch = (id: string) => {
-    setOffAppBatches((prev) => prev.map((b) => (b.id === id ? { ...b, status: 'CANCELLED' } : b)));
-    showSuccess('Batch cancelled');
+  const handleCloseLines = () => {
+    linesModal.onFalse();
+    setLinesStatement(null);
   };
 
   return (
     <div>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Payouts & batches</h1>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-            Generated on demand — nothing is sent to the bank automatically. Generate a statement, verify the pain.001 file against transaction history
-            and the bank statement, then Confirm or Cancel. Fiscalize runs separately, over every paid-out transaction.
-          </p>
-        </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Payouts & billing</h1>
 
-        <div className="flex items-center gap-3">
-          <Button variant="outline" className="flex items-center gap-2" onClick={fiscalizeModal.onTrue} disabled={fiscalizeQueue.length === 0}>
-            <FileText className="h-4 w-4" />
-            Fiscalize
-          </Button>
-          <Button
-            className="flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
-            onClick={activeTab === 'statements' ? generateStatementModal.onTrue : generateBatchModal.onTrue}
-            disabled={activeTab === 'statements' ? eligibleTransactions.length === 0 : offAppOrders.length === 0 || hasPendingOffAppBatch}
-          >
-            <Plus className="h-4 w-4" />
-            {activeTab === 'statements' ? 'Generate payout' : 'Generate off-app batch'}
-          </Button>
-        </div>
+        <Button
+          className="flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
+          onClick={generateStatementModal.onTrue}
+          disabled={eligibleTransactions.length === 0}
+        >
+          <Plus className="h-4 w-4" />
+          Generate statement
+        </Button>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-x-4 md:gap-y-4 lg:grid-cols-4">
-        <PayoutsStatCard title="Ready for payout" value={String(eligibleTransactions.length)} note={`Organizer total ${formatEuro(readyForPayoutTotal)}`} raise="100%" />
+      <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <PayoutsStatCard
+          title="Ready for settlement"
+          value={String(selection.eligibleCount)}
+          note={
+            selection.eligibleCount === 0
+              ? 'Nothing waiting for the next statement'
+              : `${selection.inCredit.length} organizer(s) in credit · ${formatEuro(selection.organizerTotal)} · ${selection.owing.length} owing, eRačun only`
+          }
+          raise="100%"
+        />
         <PayoutsStatCard
           title="Pending statements"
           value={String(pendingStatementsCount)}
-          note={pendingStatementsCount === 0 ? 'Nothing awaiting verification' : 'Awaiting confirmation'}
+          note={pendingStatementsCount === 0 ? 'Nothing awaiting verification' : 'Awaiting Confirm or Cancel'}
           raise="100%"
         />
         <PayoutsStatCard
           title="Awaiting fiscalization"
           value={String(fiscalizeQueue.length)}
-          note="Paid out · NOT_FISCALIZED or FAILED"
+          note="Settled on either track · NOT_FISCALIZED or FAILED. One failed invoice never blocks the rest of the run."
+          action={
+            <Button variant="outline" className={`w-full ${WHITE_PILL_BUTTON}`} onClick={fiscalizeModal.onTrue} disabled={fiscalizeQueue.length === 0}>
+              Fiscalize
+            </Button>
+          }
+        />
+        <PayoutsStatCard
+          title="Settled & fiscalized"
+          value={String(settledFiscalizedCount)}
+          note="Final state — money moved or billed, and the invoice carries its JIR"
           raise="100%"
         />
-        <PayoutsStatCard title="Off-app orders ready" value={String(offAppOrders.length)} note="Cash / organizer POS · delivered & paid" raise="100%" />
       </div>
 
       <PayoutsCard
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        eligibleCount={eligibleTransactions.length}
-        offAppReadyCount={offAppOrders.length}
         payoutStatements={payoutStatements}
-        offAppBatches={offAppBatches}
+        onViewLines={handleViewLines}
         onConfirmStatement={handleConfirmStatement}
         onCancelStatement={handleCancelStatement}
-        onConfirmBatch={handleConfirmBatch}
-        onCancelBatch={handleCancelBatch}
       />
 
       <FiscalizeModal open={fiscalizeModal.value} onClose={fiscalizeModal.onFalse} queue={fiscalizeQueue} onRunFiscalize={handleRunFiscalize} />
@@ -194,16 +167,12 @@ const PayoutsBatchesView = () => {
       <GeneratePayoutStatementModal
         open={generateStatementModal.value}
         onClose={generateStatementModal.onFalse}
+        periodStart={nextPeriodStart}
         eligibleTransactions={eligibleTransactions}
         onGenerate={handleGenerateStatement}
       />
 
-      <GenerateOffAppBatchModal
-        open={generateBatchModal.value}
-        onClose={generateBatchModal.onFalse}
-        offAppOrders={offAppOrders}
-        onGenerate={handleGenerateBatch}
-      />
+      <StatementLinesModal open={linesModal.value} onClose={handleCloseLines} statement={linesStatement} />
     </div>
   );
 };

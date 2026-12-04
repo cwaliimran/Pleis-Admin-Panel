@@ -145,6 +145,7 @@ export const paths = {
     orderingHistoryV2: '/super-admin/ordering-history-v2',
     loyaltyHistory: '/super-admin/loyalty-history',
     loyaltyHistoryV2: '/super-admin/loyalty-history-v2',
+    subscriptionHistoryV2: '/super-admin/subscription-history-v2',
     bundles: '/super-admin/bundles',
 
     // App Ordering Paths

@@ -2,10 +2,16 @@ import { FilterOption, FilterSectionDef, FilterValues } from './types';
 
 const ANY_OPTION = { value: 'any', label: 'Any' };
 
+const ALL_ORGANIZATIONS: FilterOption[] = [
+  { value: 'pleis-cabaret', label: 'PLEIS Cabaret' },
+  { value: 'nokturno', label: 'Nokturno' },
+  { value: 'alcatraz-zagreb', label: 'Alcatraz Zagreb' },
+];
+
 const COMPANY_ORGANIZATIONS: Record<string, FilterOption[]> = {
-  'cabaret-grupa': [{ value: 'pleis-cabaret', label: 'PLEIS Cabaret' }],
-  'nokturno-ugostiteljstvo': [{ value: 'nokturno', label: 'Nokturno' }],
-  'alcatraz-events': [{ value: 'alcatraz-zagreb', label: 'Alcatraz Zagreb' }],
+  'cabaret-grupa': [ALL_ORGANIZATIONS[0]],
+  'nokturno-ugostiteljstvo': [ALL_ORGANIZATIONS[1]],
+  'alcatraz-events': [ALL_ORGANIZATIONS[2]],
 };
 
 const ORGANIZATION_VENUES: Record<string, FilterOption[]> = {
@@ -16,6 +22,10 @@ const ORGANIZATION_VENUES: Record<string, FilterOption[]> = {
 
 const isAny = (value: FilterValues[string]): boolean => !value || value === 'any';
 
+const selectedOrganizations = (values: FilterValues): string[] => (Array.isArray(values.organization) ? values.organization : []);
+
+export const SEARCH_PLACEHOLDER = 'User, description, reward, transaction ID...';
+
 export const FILTER_SECTIONS: FilterSectionDef[] = [
   {
     id: 'scope',
@@ -25,16 +35,11 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'loyaltyScope',
         label: 'Loyalty scope',
         type: 'pill',
+        primary: true,
         options: [
           { value: 'local', label: 'Local' },
           { value: 'global', label: 'Global' },
         ],
-      },
-      {
-        id: 'loyaltyClub',
-        label: 'Loyalty club · local entries only',
-        type: 'select',
-        options: [ANY_OPTION, { value: 'pleis-cabaret-club', label: 'PLEIS Cabaret Club' }],
       },
       {
         id: 'company',
@@ -52,23 +57,29 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
       {
         id: 'organization',
         label: 'Organization',
-        type: 'select',
+        type: 'pill',
+        primary: true,
         resets: ['venue'],
-        disabledWhen: (values) => isAny(values.company),
-        optionsFor: (values) => [ANY_OPTION, ...(COMPANY_ORGANIZATIONS[values.company as string] || [])],
+        optionsFor: (values) => (isAny(values.company) ? ALL_ORGANIZATIONS : COMPANY_ORGANIZATIONS[values.company as string] || []),
       },
       {
         id: 'venue',
         label: 'Venue',
         type: 'select',
-        disabledWhen: (values) => isAny(values.organization),
-        optionsFor: (values) => [ANY_OPTION, ...(ORGANIZATION_VENUES[values.organization as string] || [])],
+        disabledWhen: (values) => selectedOrganizations(values).length !== 1,
+        disabledHelperText: 'Pick exactly one organization first.',
+        optionsFor: (values) => [ANY_OPTION, ...(ORGANIZATION_VENUES[selectedOrganizations(values)[0]] || [])],
+      },
+      {
+        id: 'loyaltyClub',
+        label: 'Loyalty club · local entries only',
+        type: 'select',
+        options: [ANY_OPTION, { value: 'pleis-cabaret-club', label: 'PLEIS Cabaret Club' }],
       },
       {
         id: 'includeEntriesWithNoVenue',
         label: 'Include entries with no venue',
         type: 'tristate',
-        helperText: 'Global challenge and badge earnings have no organization — do not drop them silently.',
       },
     ],
   },
@@ -80,6 +91,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'entryType',
         label: 'Entry type',
         type: 'pill',
+        primary: true,
         options: [
           { value: 'earn', label: 'earn' },
           { value: 'spend', label: 'spend' },
@@ -93,6 +105,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'sourceType',
         label: 'Source type',
         type: 'pill',
+        primary: true,
         options: [
           { value: 'purchase', label: 'purchase' },
           { value: 'challenge', label: 'challenge' },
@@ -122,16 +135,26 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'specificSource',
         label: 'Source · challenge, streak, badge, referral',
         type: 'select',
-        options: [ANY_OPTION, { value: 'first-reservation-badge', label: 'Badge: First reservation' }, { value: 'summer-streak', label: 'Streak: Summer visits' }, { value: 'five-visits-challenge', label: 'Challenge: 5 visits in a month' }],
+        options: [
+          ANY_OPTION,
+          { value: 'first-reservation-badge', label: 'Badge: First reservation' },
+          { value: 'summer-streak', label: 'Streak: Summer visits' },
+          { value: 'five-visits-challenge', label: 'Challenge: 5 visits in a month' },
+        ],
       },
-      { id: 'description', label: 'Description', type: 'text', placeholder: 'Partial match' },
     ],
   },
   {
     id: 'points',
     label: 'Points',
     fields: [
-      { id: 'pointsChange', label: 'Points change', type: 'range', unit: 'pts', helperText: 'Positive, Negative and Zero selectable on their own — a reward grant moves zero points.' },
+      {
+        id: 'pointsChange',
+        label: 'Points change',
+        type: 'range',
+        unit: 'pts',
+        primary: true,
+      },
       { id: 'basePoints', label: 'Base points', type: 'range', unit: 'pts' },
       { id: 'billAmount', label: 'Bill amount', type: 'range', unit: 'EUR' },
       { id: 'hasPromotion', label: 'Has a promotion', type: 'tristate' },
@@ -144,28 +167,20 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
           { value: 'happy_hour', label: 'happy_hour' },
         ],
       },
-      {
-        id: 'specificPromotion',
-        label: 'Specific promotion',
-        type: 'select',
-        options: [ANY_OPTION, { value: 'happy-hour-1-5x', label: 'Happy Hour ×1.5' }, { value: 'extra-points-cocktails', label: 'Extra points · cocktails' }],
-      },
       { id: 'promotionContribution', label: 'Promotion contribution', type: 'range', unit: 'pts' },
       {
         id: 'tierAtTime',
         label: 'Tier at the time',
         type: 'select',
-        options: [ANY_OPTION, { value: 'bronze', label: 'Bronze' }, { value: 'vip-i', label: 'VIP I' }, { value: 'vip-ii', label: 'VIP II' }],
+        options: [ANY_OPTION, { value: 'Bronze', label: 'Bronze' }, { value: 'VIP I', label: 'VIP I' }, { value: 'VIP II', label: 'VIP II' }],
       },
       {
         id: 'statusAtTime',
         label: 'Global status at the time',
         type: 'select',
-        options: [ANY_OPTION, { value: 'silver', label: 'Silver' }, { value: 'gold', label: 'Gold' }],
+        options: [ANY_OPTION, { value: 'Bronze', label: 'Bronze' }, { value: 'Silver', label: 'Silver' }, { value: 'Gold', label: 'Gold' }],
       },
-      { id: 'tierBonus', label: 'Tier bonus', type: 'range', unit: '1–5' },
-      { id: 'statusBonus', label: 'Status bonus', type: 'range', unit: '1–5' },
-      { id: 'capApplied', label: 'Cap applied', type: 'tristate', helperText: 'Base points hit the 20 per EUR ceiling.' },
+      { id: 'capApplied', label: 'Cap applied', type: 'tristate' },
       { id: 'balanceAfter', label: 'Balance after', type: 'range', unit: 'pts' },
     ],
   },
@@ -177,6 +192,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'rewardSource',
         label: 'Reward source',
         type: 'pill',
+        primary: true,
         options: [
           { value: 'points_redemption', label: 'points_redemption' },
           { value: 'challenge', label: 'challenge' },
@@ -185,10 +201,21 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         ],
       },
       {
+        id: 'collection',
+        label: 'Collection',
+        type: 'select',
+        primary: true,
+        options: [ANY_OPTION, { value: 'collected', label: 'Collected' }, { value: 'uncollected', label: 'Uncollected' }],
+      },
+      {
         id: 'specificReward',
         label: 'Specific reward',
         type: 'select',
-        options: [ANY_OPTION, { value: 'aperol-spritz', label: 'Aperol Spritz' }, { value: 'free-entry-nokturno', label: 'Free entry · Nokturno' }],
+        options: [
+          ANY_OPTION,
+          { value: 'Aperol Spritz · free', label: 'Aperol Spritz' },
+          { value: 'Free entry · Nokturno', label: 'Free entry · Nokturno' },
+        ],
       },
       {
         id: 'rewardKind',
@@ -200,12 +227,6 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         ],
       },
       { id: 'qrIssued', label: 'QR issued', type: 'tristate' },
-      {
-        id: 'collection',
-        label: 'Collection',
-        type: 'select',
-        options: [ANY_OPTION, { value: 'collected', label: 'Collected' }, { value: 'uncollected', label: 'Uncollected' }],
-      },
       { id: 'collectedBy', label: 'Collected by', type: 'text', placeholder: 'Type to match...' },
       {
         id: 'collectedVia',
@@ -215,15 +236,10 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
       },
     ],
   },
-  {
-    id: 'user',
-    label: 'User',
-    fields: [
-      { id: 'user', label: 'User', type: 'text', placeholder: 'Type to match...' },
-      { id: 'userSearch', label: 'User search', type: 'text', placeholder: 'Name, surname or email' },
-    ],
-  },
 ];
+
+export const TOTAL_FIELD_COUNT = FILTER_SECTIONS.reduce((count, section) => count + section.fields.length, 0);
+export const PRIMARY_FIELD_COUNT = FILTER_SECTIONS.reduce((count, section) => count + section.fields.filter((field) => field.primary).length, 0);
 
 export const isSectionDisabled = (section: FilterSectionDef, values: FilterValues): boolean => Boolean(section.disabledWhen?.(values));
 

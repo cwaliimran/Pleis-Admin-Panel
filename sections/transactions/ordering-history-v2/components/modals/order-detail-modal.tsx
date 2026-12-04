@@ -3,6 +3,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogOverlay, DialogTitle } from '@/components/ui/dialog';
 import { showSuccess } from '@/utils/toast';
 import { FC } from 'react';
+import { CHANGED_VIA_LABELS, TIMING_LABELS } from '../../config/config';
 import { formatEuro } from '../../forms/format';
 import { Order } from '../../types/types';
 import { DocumentCard, InfoLine, SectionHeading } from '../table/detail-parts';
@@ -21,7 +22,10 @@ const OrderDetailModal: FC<OrderDetailModalProps> = ({ open, onClose, order }) =
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogOverlay className="bg-opacity-30 fixed inset-0">
-        <DialogContent aria-describedby={undefined} className="dark:bg-secondary mx-auto flex max-h-[90vh] w-full flex-col overflow-hidden md:max-w-175!">
+        <DialogContent
+          aria-describedby={undefined}
+          className="dark:bg-secondary mx-auto flex max-h-[90vh] w-full flex-col overflow-hidden md:max-w-175!"
+        >
           <DialogHeader className="shrink-0 border-b pb-3 dark:border-gray-700">
             <DialogTitle>Order {order.orderReference}</DialogTitle>
             <p className="text-muted-foreground text-sm">
@@ -32,9 +36,11 @@ const OrderDetailModal: FC<OrderDetailModalProps> = ({ open, onClose, order }) =
           <div className="flex-1 space-y-6 overflow-y-auto px-1 py-4">
             <section>
               <SectionHeading title="Order" />
-              <InfoLine label="Status" value={order.status} />
+              <InfoLine label="State" value={order.stateLabel} />
+              <InfoLine label="Fulfilment" value={order.fulfilment} />
+              <InfoLine label="Payment" value={order.payment} />
               <InfoLine label="Round" value={order.roundLabel} />
-              <InfoLine label="Payment type" value={order.paymentType} />
+              <InfoLine label="Timing" value={TIMING_LABELS[order.paymentType]} />
               <InfoLine label="Delivery" value={`${order.deliveryMethod} · ${order.locationLabel}`} />
               <InfoLine label="Items" value={order.itemCount} />
               <InfoLine label="Note" value={orderInfo.note} />
@@ -50,8 +56,8 @@ const OrderDetailModal: FC<OrderDetailModalProps> = ({ open, onClose, order }) =
             </section>
 
             <section>
-              <SectionHeading title="Staff" />
-              <InfoLine label="Handled by" value={order.handledBy || '—'} />
+              <SectionHeading title="Changed by" />
+              <InfoLine label="Changed by" value={`${order.handledBy} · ${CHANGED_VIA_LABELS[order.handledVia]}`} />
             </section>
 
             <section>
