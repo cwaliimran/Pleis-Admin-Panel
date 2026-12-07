@@ -93,10 +93,7 @@ export const API_ROUTES = {
   ORGANIZER_GIVEAWAYS_EVENTS: `/organizer/giveaways/events`,
   ORGANIZER_GIVEAWAYS_EVENTS_TICKETS: `/organizer/giveaways/tickets`,
 
-  GET_ORGANIZER_SUBSCRIPTION: `/organizer/subscriptions`,
-  GET_ORGANIZER_OWN_SUBSCRIPTION: `/organizer/subscriptions/user`,
   MONRI_WEB_PAY_SESSION: `/app/payments/monri/web-pay-session`,
-  // UPDATE_ORGANIZER_SUBSCRIPTION_BY_ID: (id: string) => `/organizer/subscriptions/${id}`,
 
   // ── ADMIN ROUTES ─────────────────────────────────
 
@@ -234,12 +231,7 @@ export const API_ROUTES = {
   ADMIN_GIVEAWAYS_BY_ID: (id: string) => `/admin/giveaways/${id}`,
   ADMIN_GIVEAWAYS_EVENTS: `/admin/giveaways/events`,
 
-  ADMIN_USERS_SUBSCRIPTION: `/admin/subscriptions/users`,
-  ADMIN_DELETE_USERS_SUBSCRIPTION_BY_ID: (id: string) => `/admin/subscriptions/${id}`,
-  ADMIN_UPDATE_USERS_SUBSCRIPTION_BY_ID: (userId: string) => `/admin/subscriptions/users/${userId}`,
 
-  ADMIN_SUBSCRIPTION_PRICING: `/admin/subscriptions`,
-  ADMIN_UPDATE_SUBSCRIPTION_PRICING_BY_ID: (id: string) => `/admin/subscriptions/${id}`,
 
   ADMIN_DASHBOARD: `/admin/dashboard`,
   ADMIN_LOYALTY_DASHBOARD: `/admin/loyalty/dashboard`,

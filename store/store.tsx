@@ -57,7 +57,6 @@ import { referralsApi } from './Reducer/referrals-api';
 import { thirdPartyApi } from './Reducer/third-party-api';
 import { marketingRequestApi } from './Reducer/marketing-request-api';
 import { updatesApi } from './Reducer/updates-api';
-import { subscriptionsApi } from './Reducer/subscriptions-api';
 import { helpersApi } from './Reducer/helpers-api';
 import { giveawaysApi } from './Reducer/giveaways-api';
 import { qrcodesApi } from './Reducer/qrcodes-api';
@@ -141,7 +140,6 @@ const appReducer = combineReducers({
   [thirdPartyApi.reducerPath]: thirdPartyApi.reducer,
   [marketingRequestApi.reducerPath]: marketingRequestApi.reducer,
   [updatesApi.reducerPath]: updatesApi.reducer,
-  [subscriptionsApi.reducerPath]: subscriptionsApi.reducer,
   [helpersApi.reducerPath]: helpersApi.reducer,
   [giveawaysApi.reducerPath]: giveawaysApi.reducer,
   [qrcodesApi.reducerPath]: qrcodesApi.reducer,
@@ -231,7 +229,6 @@ export const store = configureStore({
       thirdPartyApi.middleware,
       marketingRequestApi.middleware,
       updatesApi.middleware,
-      subscriptionsApi.middleware,
       helpersApi.middleware,
       giveawaysApi.middleware,
       qrcodesApi.middleware,

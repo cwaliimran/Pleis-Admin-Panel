@@ -444,7 +444,7 @@ const RefundTransactionModal: FC<RefundTransactionModalProps> = ({ open, transac
               <div className="space-y-2">
                 <Label>Cause</Label>
                 <div className="pt-1.5 text-sm font-semibold">
-                  {reasonInfo?.cause ? CAUSE_LABEL[reasonInfo.cause] : '—'}
+                  {reasonInfo?.cause && moduleCode !== 'SUBSCRIPTION' ? CAUSE_LABEL[reasonInfo.cause] : '—'}
                 </div>
               </div>
             </div>

@@ -1,5 +1,5 @@
 import Header from '@/app/common/header/header';
-import { SubscriptionManagementView } from '@/sections/subscription/super-admin-subscription/subscription-view';
+import AdminSubscriptionView from '@/sections/subscription/v35/admin-subscription-view';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ const Page = () => {
         ]}
       />
 
-      <SubscriptionManagementView />
+      <AdminSubscriptionView />
     </div>
   );
 };

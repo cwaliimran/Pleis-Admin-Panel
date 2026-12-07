@@ -1,5 +1,5 @@
 import Header from '@/app/common/header/header';
-import { OrganizerSubscriptionRoleView } from '@/sections/subscription/organizer-subscription/organizer-subscription-role-view';
+import OrganizerSubscription from '@/sections/subscription/v35/organizer-subscription';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ const Page = () => {
         ]}
       />
 
-      <OrganizerSubscriptionRoleView />
+      <OrganizerSubscription />
     </div>
   );
 };

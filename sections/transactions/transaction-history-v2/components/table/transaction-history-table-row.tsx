@@ -32,7 +32,8 @@ const canRefund = (item: Transaction, isOrganizer: boolean): boolean => {
   if (!['completed', 'partially_refunded'].includes(item.status)) return false;
   if ((item.detail.refund?.pendingAmount ?? 0) > 0) return false;
   if ((item.category === 'subscriptions' || item.category === 'ticketing') && isOrganizer) return false;
-  if (item.settlementStatus === 'EXCLUDED') return false;
+  // Subscription payments never enter a payout, so EXCLUDED does not block their refund.
+  if (item.settlementStatus === 'EXCLUDED' && item.category !== 'subscriptions') return false;
   return true;
 };
 
