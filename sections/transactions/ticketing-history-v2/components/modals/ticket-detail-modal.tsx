@@ -1,21 +1,21 @@
 'use client';
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { showSuccess } from '@/utils/toast';
 import { FC } from 'react';
 import { formatEuro, formatPercent } from '../../forms/format';
-import { Ticket } from '../../types/types';
+import { Ticket, TicketDocument } from '../../types/types';
 import { DocumentCard, InfoLine, SectionHeading } from '../table/detail-parts';
 
 interface TicketDetailModalProps {
   open: boolean;
   onClose: () => void;
   ticket: Ticket | null;
+  onOpenDocument?: (document: TicketDocument, mode: 'view' | 'download') => void;
 }
 
 const getChainId = (ticketId: string): string => ticketId.replace('TCK-', 'C-');
 
-const TicketDetailModal: FC<TicketDetailModalProps> = ({ open, onClose, ticket }) => {
+const TicketDetailModal: FC<TicketDetailModalProps> = ({ open, onClose, ticket, onOpenDocument }) => {
   if (!ticket) return null;
 
   const { ticket: ticketInfo, parties, moneySplit, settlement, documents } = ticket.detail;
@@ -80,8 +80,8 @@ const TicketDetailModal: FC<TicketDetailModalProps> = ({ open, onClose, ticket }
                   <DocumentCard
                     key={`${document.code}-${idx}`}
                     document={document}
-                    onView={() => showSuccess(`Opening ${document.label}`)}
-                    onDownload={() => showSuccess(`Downloading ${document.label}`)}
+                    onView={() => onOpenDocument?.(document, 'view')}
+                    onDownload={() => onOpenDocument?.(document, 'download')}
                   />
                 ))}
               </div>

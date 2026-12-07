@@ -2,18 +2,6 @@ import { FilterOption, FilterSectionDef, FilterValues } from './types';
 
 const ANY_OPTION = { value: 'any', label: 'Any' };
 
-const COMPANY_ORGANIZATIONS: Record<string, FilterOption[]> = {
-  'cabaret-grupa': [{ value: 'pleis-cabaret', label: 'PLEIS Cabaret' }],
-  'nokturno-ugostiteljstvo': [{ value: 'nokturno', label: 'Nokturno' }],
-  'alcatraz-events': [{ value: 'alcatraz-zagreb', label: 'Alcatraz Zagreb' }],
-};
-
-const ORGANIZATION_VENUES: Record<string, FilterOption[]> = {
-  'pleis-cabaret': [{ value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva' }],
-  nokturno: [{ value: 'nokturno-jarun', label: 'Nokturno — Jarun' }],
-  'alcatraz-zagreb': [{ value: 'alcatraz-centar', label: 'Alcatraz — Centar' }],
-};
-
 const isAny = (value: FilterValues[string]): boolean => !value || value === 'any';
 const isYes = (value: FilterValues[string]): boolean => value === 'yes';
 
@@ -28,12 +16,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         type: 'select',
         superAdminOnly: true,
         resets: ['organization', 'venue'],
-        options: [
-          ANY_OPTION,
-          { value: 'cabaret-grupa', label: 'Cabaret Grupa d.o.o.' },
-          { value: 'nokturno-ugostiteljstvo', label: 'Nokturno Ugostiteljstvo d.o.o.' },
-          { value: 'alcatraz-events', label: 'Alcatraz Events j.d.o.o.' },
-        ],
+        options: [ANY_OPTION],
       },
       {
         id: 'organization',
@@ -41,37 +24,26 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         type: 'select',
         resets: ['venue'],
         disabledWhen: (values) => isAny(values.company),
-        optionsFor: (values) => [ANY_OPTION, ...(COMPANY_ORGANIZATIONS[values.company as string] || [])],
+        options: [ANY_OPTION],
       },
       {
         id: 'venue',
         label: 'Venue · scan venue',
         type: 'select',
         disabledWhen: (values) => isAny(values.organization),
-        optionsFor: (values) => [ANY_OPTION, ...(ORGANIZATION_VENUES[values.organization as string] || [])],
+        options: [ANY_OPTION],
       },
       {
         id: 'event',
         label: 'Event',
         type: 'select',
-        options: [
-          ANY_OPTION,
-          { value: 'nokturno-opening', label: 'Nokturno Opening' },
-          { value: 'ljetna-terasa-live', label: 'Ljetna Terasa Live' },
-          { value: 'cabaret-noir', label: 'Cabaret Noir' },
-          { value: 'cabaret-season-2026', label: 'Cabaret Season 2026' },
-        ],
+        options: [ANY_OPTION],
       },
       {
         id: 'ticketType',
         label: 'Ticket type',
         type: 'select',
-        options: [
-          ANY_OPTION,
-          { value: 'standard', label: 'Standard ulaznica' },
-          { value: 'vip', label: 'VIP ulaznica' },
-          { value: 'season_pass', label: 'Season pass' },
-        ],
+        options: [ANY_OPTION],
       },
       { id: 'eventDate', label: 'Event date', type: 'date-range' },
     ],
@@ -295,7 +267,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'batch',
         label: 'Batch',
         type: 'select',
-        options: [ANY_OPTION, { value: 'PB-2026-06-30', label: 'PB-2026-06-30' }, { value: 'not-in-a-batch', label: 'Not in a batch' }],
+        options: [ANY_OPTION, { value: 'not-in-a-batch', label: 'Not in a batch' }],
       },
     ],
   },
@@ -304,3 +276,40 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
 export const isSectionDisabled = (section: FilterSectionDef, values: FilterValues): boolean => Boolean(section.disabledWhen?.(values));
 
 export const getFieldById = (id: string) => FILTER_SECTIONS.flatMap((section) => section.fields).find((field) => field.id === id);
+
+/** Live option lists from the API (scope, events, ticket types), keyed by field id. */
+export type FilterFacets = Record<string, (FilterOption & { companyId?: string })[] | undefined>;
+
+/**
+ * The sections the panel shows: live options, and the organizer visibility
+ * (#8: no superadmin-only section, field or option; organizations are their own).
+ */
+export const getTicketSections = (isOrganizer: boolean, facets?: FilterFacets): FilterSectionDef[] =>
+  FILTER_SECTIONS.filter((section) => !(isOrganizer && section.superAdminOnly)).map((section) => ({
+    ...section,
+    fields: section.fields
+      .filter((field) => !(isOrganizer && field.superAdminOnly))
+      .map((field) => {
+        const options = field.options?.filter((option) => !(isOrganizer && option.superAdminOnly));
+        if (field.id === 'organization') {
+          return {
+            ...field,
+            options: undefined,
+            disabledWhen: isOrganizer ? undefined : field.disabledWhen,
+            optionsFor: (values: FilterValues) => [
+              ANY_OPTION,
+              ...(facets?.organization ?? []).filter((option) => isOrganizer || option.companyId === values.company),
+            ],
+          };
+        }
+        if (field.id === 'venue') {
+          return {
+            ...field,
+            options: undefined,
+            optionsFor: (values: FilterValues) => [ANY_OPTION, ...(facets?.venue ?? []).filter((option) => option.value === values.organization)],
+          };
+        }
+        const live = facets?.[field.id];
+        return { ...field, options: live ? [ANY_OPTION, ...live] : options };
+      }),
+  }));

@@ -28,6 +28,9 @@ export interface TicketDocument {
   code: 'INV' | 'CONF' | 'STORNO' | 'ERACUN';
   label: string;
   subtitle: string;
+  /** Billko invoice id (invoice PDF) */
+  id?: string;
+  number?: string;
 }
 
 export interface TicketDetail {

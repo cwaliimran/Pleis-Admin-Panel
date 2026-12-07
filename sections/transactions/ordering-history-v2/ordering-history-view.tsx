@@ -2,49 +2,57 @@
 
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
-import { showSuccess } from '@/utils/toast';
+import { API_ROUTES } from '@/store/apiRoutes';
+import { useGetModuleHistoryFacetsQuery, useGetModuleHistoryQuery } from '@/store/Reducer/loyalty-transactions-api';
+import { RootState } from '@/store/store';
 import { Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
-import { matchesDateRange, matchesSearch } from './components/filters/filters';
+import { useSelector } from 'react-redux';
+import { buildModuleQuery, defaultFromInput, downloadModuleCsv, openFiscalDocument } from '../module-history-shared';
+import { FilterValues, getDefaultFilterValues } from './advanced-filters';
+import type { FilterFacets } from './advanced-filters/schema';
 import OrderDetailModal from './components/modals/order-detail-modal';
 import OrderingHistoryTable from './components/table/ordering-history-table';
-import { ALL_MOCK_ORDERS, ALL_MOCK_ORDERS_WITH_SUPERSEDED, MOCK_ORGANIZER_COMPANY, MOCK_PAGE_SIZE } from './data/mock-data';
-import { Order } from './types/types';
+import { Order, OrderDocument } from './types/types';
 
 interface OrderingHistoryViewProps {
   isOrganizer?: boolean;
 }
 
-const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) => {
-  const scopeCompany = isOrganizer ? MOCK_ORGANIZER_COMPANY : undefined;
+const PAGE_SIZE = 20;
 
+const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) => {
+  const { user } = useSelector((state: RootState) => state.userSlice);
   const [page, setPage] = useState(1);
   const [latestStateOnly, setLatestStateOnly] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
+  // Default: the last 30 days up to now (production opening of the prototype range).
   const [dateBasis, setDateBasis] = useState('order_created_at');
-  const [fromDate, setFromDate] = useState('2026-04-01T00:00');
-  const [toDate, setToDate] = useState('2026-09-01T00:00');
+  const [fromDate, setFromDate] = useState(defaultFromInput);
+  const [toDate, setToDate] = useState('');
   const [search, setSearch] = useState('');
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
+  const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
 
   const detailModal = useBoolean();
 
-  const filteredData = useMemo(() => {
-    const source = latestStateOnly ? ALL_MOCK_ORDERS : ALL_MOCK_ORDERS_WITH_SUPERSEDED;
+  const queryParams = useMemo(
+    () => buildModuleQuery({ dateBasis, fromDate, toDate, search, filters: advancedFilters, latestStateOnly }),
+    [dateBasis, fromDate, toDate, search, advancedFilters, latestStateOnly]
+  );
 
-    return source
-      .filter((order) => !scopeCompany || order.company === scopeCompany.name)
-      .filter((order) => matchesDateRange(order, dateBasis, fromDate, toDate))
-      .filter((order) => matchesSearch(order, search))
-      .filter((order) => matchesAdvancedFilters(order, advancedFilters));
-  }, [scopeCompany, dateBasis, fromDate, toDate, search, advancedFilters, latestStateOnly]);
+  const { data, isFetching, isError, refetch } = useGetModuleHistoryQuery(
+    { isAdmin: !isOrganizer, module: 'ordering', page, limit: PAGE_SIZE, ...queryParams },
+    { skip: invalidRange }
+  );
 
-  const totalRecords = filteredData.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / MOCK_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const data = filteredData.slice((currentPage - 1) * MOCK_PAGE_SIZE, currentPage * MOCK_PAGE_SIZE);
+  // Option lists of the scope, loaded once per page.
+  const { data: facets } = useGetModuleHistoryFacetsQuery({ isAdmin: !isOrganizer, module: 'ordering' }) as { data?: FilterFacets };
+
+  const rows: Order[] = data?.rows ?? [];
+  const totalPages: number = data?.meta?.totalPages ?? 1;
 
   const handleLatestStateOnlyChange = (value: boolean) => {
     setLatestStateOnly(value);
@@ -84,6 +92,15 @@ const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) 
     setSelectedOrder(null);
   };
 
+  const handleExport = async () => {
+    setIsExporting(true);
+    await downloadModuleCsv(user?.token, API_ROUTES.MODULE_HISTORY_EXPORT(!isOrganizer, 'ordering'), queryParams, 'pleis-ordering');
+    setIsExporting(false);
+  };
+
+  const handleOpenDocument = (document: OrderDocument, mode: 'view' | 'download') =>
+    openFiscalDocument(user?.token, isOrganizer, document, mode);
+
   return (
     <div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
@@ -91,18 +108,29 @@ const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) 
 
         <Button
           className="flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
-          onClick={() => showSuccess('Exporting ordering history to CSV')}
+          disabled={invalidRange || !data?.meta?.total || isExporting}
+          onClick={handleExport}
         >
           <Download className="h-4 w-4" />
-          Export to CSV
+          {isExporting ? 'Exporting…' : 'Export to CSV'}
         </Button>
       </div>
 
+      {isError && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          Could not load the orders.{' '}
+          <button type="button" className="underline" onClick={() => refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+
       <OrderingHistoryTable
-        data={data}
-        currentPage={currentPage}
+        data={rows}
+        loading={isFetching}
+        currentPage={Math.min(page, totalPages)}
         totalPages={totalPages}
-        shownCount={data.length}
+        shownCount={rows.length}
         latestStateOnly={latestStateOnly}
         onLatestStateOnlyChange={handleLatestStateOnlyChange}
         onPageChange={setPage}
@@ -116,10 +144,11 @@ const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) 
         advancedFilters={advancedFilters}
         onApplyAdvancedFilters={handleApplyAdvancedFilters}
         onClearAdvancedFilters={handleClearAdvancedFilters}
-        scopeCompanyId={scopeCompany?.id}
+        scopeCompanyId={isOrganizer ? 'organizer' : undefined}
+        facets={facets}
       />
 
-      <OrderDetailModal open={detailModal.value} onClose={handleCloseDetail} order={selectedOrder} />
+      <OrderDetailModal open={detailModal.value} onClose={handleCloseDetail} order={selectedOrder} onOpenDocument={handleOpenDocument} />
     </div>
   );
 };

@@ -411,6 +411,20 @@ export const orderManagementV2Api = createApi({
       // for the whole round trip. Invalidating here would refetch a second time.
     }),
 
+    /** Reject / cancel of a paid order: what goes back and the fees the organizer pays (Monri v1.9 §6). */
+    getOrderRejectPreviewV2: builder.query<OrderRejectPreview, { id: string }>({
+      query: ({ id }) => ({
+        url: '',
+        method: 'GET',
+        roleBasedRouting: {
+          adminRoute: `${API_ROUTES.ADMIN_ORDER_MANAGEMENT_UPDATE(id)}/reject-preview`,
+          organizerRoute: `${API_ROUTES.ORGANIZER_ORDER_MANAGEMENT_UPDATE(id)}/reject-preview`,
+        },
+      }),
+      transformResponse: (res: { data?: OrderRejectPreview }) => res?.data || { applies: false },
+      keepUnusedDataFor: 0,
+    }),
+
     updateOrderDetailsV2: builder.mutation<{ message?: string; data?: ApiOrder }, UpdateOrderDetailsV2Args>({
       query: ({ id, items, combos, userId, paymentMethod }) => {
         const body: Record<string, unknown> = { items };
@@ -481,7 +495,17 @@ export const orderManagementV2Api = createApi({
   }),
 });
 
+export interface OrderRejectPreview {
+  applies: boolean;
+  paid?: boolean;
+  guestGetsCents?: number;
+  voucherReleasedCents?: number;
+  processingFeesCents?: number;
+  refused?: { code: string } | null;
+}
+
 export const {
+  useGetOrderRejectPreviewV2Query,
   useGetOrdersV2Query,
   useUpdateOrderV2Mutation,
   useUpdateOrderDetailsV2Mutation,

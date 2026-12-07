@@ -284,6 +284,16 @@ export interface GetReservationsV2Response {
   meta: ApiReservationListMeta | null;
 }
 
+export interface ReservationCancelPreview {
+  applies: boolean;
+  paid?: boolean;
+  guestGetsCents?: number;
+  processingFeesCents?: number;
+  penaltyCents?: number;
+  organizerCostCents?: number;
+  refused?: { code: string } | null;
+}
+
 export const userReservationsApi = createApi({
   reducerPath: 'userReservationsApi',
   baseQuery: customFetchBaseQueryWithRoleRouting(),
@@ -359,6 +369,20 @@ export const userReservationsApi = createApi({
       invalidatesTags: ['user-reservations'],
     }),
 
+    /** What cancelling a confirmed reservation costs: refund to the guest, processing fees, penalty (Monri v1.9 §7). */
+    getReservationCancelPreview: builder.query<ReservationCancelPreview, { id: string }>({
+      query: ({ id }) => ({
+        url: '',
+        method: 'GET',
+        roleBasedRouting: {
+          adminRoute: API_ROUTES.RESERVATION_CANCEL_PREVIEW(true, id),
+          organizerRoute: API_ROUTES.RESERVATION_CANCEL_PREVIEW(false, id),
+        },
+      }),
+      transformResponse: (res: { data?: ReservationCancelPreview }) => res?.data || { applies: false },
+      keepUnusedDataFor: 0,
+    }),
+
     updateUserReservationStatus: builder.mutation<UserReservationMutationResponse, UpdateUserReservationStatusArgs>({
       query: ({ id, status }) => ({
         url: '',
@@ -394,4 +418,5 @@ export const {
   useCreateUserReservationMutation,
   useUpdateUserReservationStatusMutation,
   useUpdateUserReservationV2Mutation,
+  useLazyGetReservationCancelPreviewQuery,
 } = userReservationsApi;

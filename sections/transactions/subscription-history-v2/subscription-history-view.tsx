@@ -1,13 +1,13 @@
 'use client';
 
 import { useTableSort } from '@/hooks/useTableSort';
+import { useGetModuleHistoryQuery } from '@/store/Reducer/loyalty-transactions-api';
 import { showSuccess } from '@/utils/toast';
 import { useMemo, useState } from 'react';
 import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
 import { matchesQuickFilters, matchesSearch, QuickFilter } from './components/filters/filters';
 import SubscriptionHistoryTable from './components/table/subscription-history-table';
 import { CARD_BRAND_CONFIG, STATUS_CONFIG, TYPE_CONFIG } from './config/config';
-import { MOCK_ORGANIZER_COMPANY, MOCK_PAGE_SIZE, MOCK_SUBSCRIPTION_TRANSACTIONS } from './data/mock-data';
 import { SubscriptionTransaction } from './types/types';
 
 const CSV_HEADERS = ['Date', 'Company', 'Description', 'Type', 'Period start', 'Period end', 'Amount (EUR)', 'Card', 'Status', 'Invoice'];
@@ -24,7 +24,7 @@ const downloadCsv = (rows: SubscriptionTransaction[]) => {
       row.periodStart,
       row.periodEnd,
       row.amount.toFixed(2),
-      `${CARD_BRAND_CONFIG[row.cardBrand].label} ${row.cardLast4}`,
+      `${CARD_BRAND_CONFIG[row.cardBrand]?.label ?? row.cardBrand} ${row.cardLast4}`,
       STATUS_CONFIG[row.status].label,
       row.invoice?.number || '',
     ]
@@ -40,6 +40,8 @@ const downloadCsv = (rows: SubscriptionTransaction[]) => {
   URL.revokeObjectURL(url);
 };
 
+const PAGE_SIZE = 10;
+
 interface SubscriptionHistoryViewProps {
   isOrganizer?: boolean;
 }
@@ -50,25 +52,30 @@ const SubscriptionHistoryView = ({ isOrganizer = false }: SubscriptionHistoryVie
   const [quickFilters, setQuickFilters] = useState<QuickFilter[]>([]);
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
 
+  // Subscription payments are few per company: the page loads the whole scope and filters it here.
+  const { data: response, isFetching, isError, refetch } = useGetModuleHistoryQuery({ isAdmin: !isOrganizer, module: 'subscriptions' });
+  const transactions: SubscriptionTransaction[] = useMemo(() => response?.rows ?? [], [response?.rows]);
+  const companyOptions: { value: string; label: string }[] = response?.facets?.company ?? [];
+
   const subtitle = isOrganizer
-    ? `${MOCK_ORGANIZER_COMPANY.label} · every subscription transaction with its invoice`
+    ? `${transactions[0]?.company || 'Your company'} · every subscription transaction with its invoice`
     : 'All companies · superadmin sees every subscription';
 
   const filteredData = useMemo(
     () =>
-      MOCK_SUBSCRIPTION_TRANSACTIONS.filter((transaction) => !isOrganizer || transaction.companyId === MOCK_ORGANIZER_COMPANY.value)
+      transactions
         .filter((transaction) => matchesSearch(transaction, search))
         .filter((transaction) => matchesQuickFilters(transaction, quickFilters))
         .filter((transaction) => matchesAdvancedFilters(transaction, advancedFilters)),
-    [isOrganizer, search, quickFilters, advancedFilters],
+    [transactions, search, quickFilters, advancedFilters],
   );
 
   const { sortedData, sortConfig, handleSort } = useTableSort({ data: filteredData });
 
   const totalRecords = sortedData.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / MOCK_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalRecords / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
-  const data = sortedData.slice((currentPage - 1) * MOCK_PAGE_SIZE, currentPage * MOCK_PAGE_SIZE);
+  const data = sortedData.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const paidRows = sortedData.filter((transaction) => transaction.status === 'paid');
   const paidTotal = paidRows.reduce((sum, transaction) => sum + transaction.amount, 0);
@@ -104,6 +111,15 @@ const SubscriptionHistoryView = ({ isOrganizer = false }: SubscriptionHistoryVie
         <h1 className="text-2xl font-bold">Subscription history</h1>
       </div>
 
+      {isError && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          Could not load the subscription payments.{' '}
+          <button type="button" className="underline" onClick={() => refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+
       <SubscriptionHistoryTable
         data={data}
         sortConfig={sortConfig}
@@ -124,6 +140,8 @@ const SubscriptionHistoryView = ({ isOrganizer = false }: SubscriptionHistoryVie
         onClearAdvancedFilters={handleClearAdvancedFilters}
         subtitle={subtitle}
         isOrganizer={isOrganizer}
+        companyOptions={companyOptions}
+        loading={isFetching}
       />
     </div>
   );

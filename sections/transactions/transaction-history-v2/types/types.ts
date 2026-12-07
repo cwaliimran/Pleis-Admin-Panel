@@ -3,7 +3,38 @@ export type TransactionCategory = 'ticketing' | 'ordering' | 'reservations' | 's
 export type TransactionDateBasis =
   'captured_at' | 'created_at' | 'updated_at' | 'payout_eligible_at' | 'settled_at' | 'fiscalized_at' | 'document_generated_at' | 'excluded_at';
 
-export type TransactionStatus = 'completed' | 'refunded' | 'failed';
+/** Logging Schema v17 transactions.status, plus partially_refunded (an original still completed while reverse rows cover part of it). */
+export type TransactionStatus =
+  | 'pending'
+  | 'awaiting_confirmation'
+  | 'awaiting_payment'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'expired'
+  | 'refunded'
+  | 'partially_refunded';
+
+/** Logging Schema v16 transaction_type. */
+export type TransactionType =
+  | 'ticketing_purchase'
+  | 'ticketing_transfer'
+  | 'ticketing_refund'
+  | 'reservation_purchase'
+  | 'reservation_refund'
+  | 'reservation_commission'
+  | 'reservation_cancel_penalty'
+  | 'ordering_purchase'
+  | 'ordering_refund'
+  | 'loyalty_reward_redemption'
+  | 'subscription_payment'
+  | 'subscription_refund'
+  | 'balance_carry';
+
+/** Logging Schema v17 document_status. NONE is correct on the off-app track. */
+export type DocumentStatus = 'NONE' | 'PENDING' | 'GENERATED' | 'FAILED';
+
+export type RefundCause = 'guest' | 'organizer' | 'pleis';
 
 export type SettlementStatus = 'PENDING' | 'HELD' | 'PAID' | 'EXCLUDED' | null;
 
@@ -53,6 +84,11 @@ export interface MoneySplit {
   gatewayCostLabel?: string;
   gatewayCostAmount?: number;
   pleisNet?: number | null;
+  tipAmount?: number;
+  voucherAmount?: number;
+  capturedAmount?: number | null;
+  /** Where the snapshotted rates came from (superadmin only). */
+  rateSource?: string | null;
 }
 
 export interface SettlementDetail {
@@ -60,6 +96,26 @@ export interface SettlementDetail {
   status: SettlementStatus;
   batch?: string;
   eligibility?: string;
+  payoutEligibleAt?: string | null;
+  exclusionReason?: string | null;
+}
+
+export interface RefundDetail {
+  refundedAmount: number | null;
+  pendingAmount: number | null;
+  causedBy: RefundCause | null;
+  reasonCode: string | null;
+  number: string | null;
+  linkedEntryId: string | null;
+}
+
+export interface LinkedRow {
+  id: string;
+  transactionType: TransactionType | null;
+  amount: number | null;
+  organizerNet: number | null;
+  status: TransactionStatus;
+  capturedAt: string | null;
 }
 
 export interface FiscalizationDetail {
@@ -78,6 +134,9 @@ export interface TransactionDetail {
   settlement: SettlementDetail;
   fiscalization: FiscalizationDetail;
   paymentAttempts: PaymentAttempt[];
+  refund?: RefundDetail;
+  linkedRows?: LinkedRow[];
+  paymentComposition?: { type: string; amount: number }[];
 }
 
 export interface Transaction {
@@ -87,6 +146,15 @@ export interface Transaction {
   orderId?: string;
   paymentChannel?: 'pleis' | 'offapp';
   edited?: boolean;
+  transactionType?: TransactionType | null;
+  documentStatus?: DocumentStatus;
+  processingFeeAmount?: number | null;
+  refundedAmount?: number | null;
+  refundCause?: RefundCause | null;
+  refundNumber?: string | null;
+  linkedEntryId?: string | null;
+  /** Split computed on read because the row has no stored v17 split yet. */
+  splitProvisional?: boolean;
   transactionId: string;
   reference: string;
   user: TransactionUser | null;
@@ -130,6 +198,12 @@ export interface Transaction {
   capturedAt: string | null;
   dates?: Partial<Record<Exclude<TransactionDateBasis, 'captured_at'>, string>>;
   detail: TransactionDetail;
+}
+
+/** Scope options the API returns for the caller (company: superadmin only). */
+export interface TransactionFacets {
+  companies?: { value: string; label: string }[];
+  organizations: { value: string; label: string; company: string | null }[];
 }
 
 export interface TransactionStat {

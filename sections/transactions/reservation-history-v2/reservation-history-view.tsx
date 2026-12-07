@@ -2,43 +2,53 @@
 
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
-import { showSuccess } from '@/utils/toast';
+import { API_ROUTES } from '@/store/apiRoutes';
+import { useGetModuleHistoryFacetsQuery, useGetModuleHistoryQuery } from '@/store/Reducer/loyalty-transactions-api';
+import { RootState } from '@/store/store';
 import { Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
+import { useSelector } from 'react-redux';
+import { buildModuleQuery, defaultFromInput, downloadModuleCsv } from '../module-history-shared';
+import { FilterValues, getDefaultFilterValues } from './advanced-filters';
+import type { FilterFacets } from './advanced-filters/schema';
 import ReservationDetailModal from './components/modals/reservation-detail-modal';
 import ReservationHistoryTable from './components/table/reservation-history-table';
-import { matchesDateRange, matchesSearch } from './components/filters/filters';
-import { ALL_MOCK_RESERVATIONS, ALL_MOCK_RESERVATIONS_WITH_SUPERSEDED, MOCK_ORGANIZER_COMPANY, MOCK_PAGE_SIZE } from './data/mock-data';
 import { Reservation } from './types/types';
 
+const PAGE_SIZE = 20;
+
 const ReservationHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean }) => {
+  const { user } = useSelector((state: RootState) => state.userSlice);
   const [page, setPage] = useState(1);
   const [latestStateOnly, setLatestStateOnly] = useState(true);
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
+  // Default: reservation slots of the last 30 days and everything ahead (To left open).
   const [dateBasis, setDateBasis] = useState('slot_start');
-  const [fromDate, setFromDate] = useState('2026-04-01T00:00');
-  const [toDate, setToDate] = useState('2026-09-01T00:00');
+  const [fromDate, setFromDate] = useState(defaultFromInput);
+  const [toDate, setToDate] = useState('');
   const [search, setSearch] = useState('');
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
+  const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
 
   const detailModal = useBoolean();
 
-  const filteredData = useMemo(() => {
-    const source = latestStateOnly ? ALL_MOCK_RESERVATIONS : ALL_MOCK_RESERVATIONS_WITH_SUPERSEDED;
+  const queryParams = useMemo(
+    () => buildModuleQuery({ dateBasis, fromDate, toDate, search, filters: advancedFilters, latestStateOnly }),
+    [dateBasis, fromDate, toDate, search, advancedFilters, latestStateOnly]
+  );
 
-    return source
-      .filter((reservation) => !isOrganizer || reservation.company === MOCK_ORGANIZER_COMPANY)
-      .filter((reservation) => matchesDateRange(reservation, dateBasis, fromDate, toDate))
-      .filter((reservation) => matchesSearch(reservation, search))
-      .filter((reservation) => matchesAdvancedFilters(reservation, advancedFilters));
-  }, [isOrganizer, dateBasis, fromDate, toDate, search, advancedFilters, latestStateOnly]);
+  const { data, isFetching, isError, refetch } = useGetModuleHistoryQuery(
+    { isAdmin: !isOrganizer, module: 'reservations', page, limit: PAGE_SIZE, ...queryParams },
+    { skip: invalidRange }
+  );
 
-  const totalRecords = filteredData.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / MOCK_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const data = filteredData.slice((currentPage - 1) * MOCK_PAGE_SIZE, currentPage * MOCK_PAGE_SIZE);
+  // Option lists of the scope, loaded once per page.
+  const { data: facets } = useGetModuleHistoryFacetsQuery({ isAdmin: !isOrganizer, module: 'reservations' }) as { data?: FilterFacets };
+
+  const rows: Reservation[] = data?.rows ?? [];
+  const totalPages: number = data?.meta?.totalPages ?? 1;
 
   const handleLatestStateOnlyChange = (value: boolean) => {
     setLatestStateOnly(value);
@@ -73,22 +83,43 @@ const ReservationHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean
     setSelectedReservation(null);
   };
 
+  const handleExport = async () => {
+    setIsExporting(true);
+    await downloadModuleCsv(user?.token, API_ROUTES.MODULE_HISTORY_EXPORT(!isOrganizer, 'reservations'), queryParams, 'pleis-reservations');
+    setIsExporting(false);
+  };
+
   return (
     <div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">Reservations</h1>
 
-        <Button variant="default" className="flex items-center gap-2" onClick={() => showSuccess('Exporting reservation history to CSV')}>
+        <Button
+          variant="default"
+          className="flex items-center gap-2"
+          disabled={invalidRange || !data?.meta?.total || isExporting}
+          onClick={handleExport}
+        >
           <Download className="h-4 w-4" />
-          Export to CSV
+          {isExporting ? 'Exporting…' : 'Export to CSV'}
         </Button>
       </div>
 
+      {isError && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          Could not load the reservations.{' '}
+          <button type="button" className="underline" onClick={() => refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+
       <ReservationHistoryTable
-        data={data}
-        currentPage={currentPage}
+        data={rows}
+        loading={isFetching}
+        currentPage={Math.min(page, totalPages)}
         totalPages={totalPages}
-        shownCount={data.length}
+        shownCount={rows.length}
         latestStateOnly={latestStateOnly}
         onLatestStateOnlyChange={handleLatestStateOnlyChange}
         onPageChange={setPage}
@@ -105,6 +136,8 @@ const ReservationHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean
         advancedFilters={advancedFilters}
         onApplyAdvancedFilters={handleApplyAdvancedFilters}
         onClearAdvancedFilters={handleClearAdvancedFilters}
+        scopeCompanyId={isOrganizer ? 'organizer' : undefined}
+        facets={facets}
       />
 
       <ReservationDetailModal open={detailModal.value} onClose={handleCloseDetail} reservation={selectedReservation} />

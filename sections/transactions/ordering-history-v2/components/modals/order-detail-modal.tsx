@@ -1,20 +1,20 @@
 'use client';
 
 import { Dialog, DialogContent, DialogHeader, DialogOverlay, DialogTitle } from '@/components/ui/dialog';
-import { showSuccess } from '@/utils/toast';
 import { FC } from 'react';
 import { CHANGED_VIA_LABELS, TIMING_LABELS } from '../../config/config';
 import { formatEuro } from '../../forms/format';
-import { Order } from '../../types/types';
+import { Order, OrderDocument } from '../../types/types';
 import { DocumentCard, InfoLine, SectionHeading } from '../table/detail-parts';
 
 interface OrderDetailModalProps {
   open: boolean;
   onClose: () => void;
   order: Order | null;
+  onOpenDocument?: (document: OrderDocument, mode: 'view' | 'download') => void;
 }
 
-const OrderDetailModal: FC<OrderDetailModalProps> = ({ open, onClose, order }) => {
+const OrderDetailModal: FC<OrderDetailModalProps> = ({ open, onClose, order, onOpenDocument }) => {
   if (!order) return null;
 
   const { order: orderInfo, money, settlement, documents } = order.detail;
@@ -72,8 +72,8 @@ const OrderDetailModal: FC<OrderDetailModalProps> = ({ open, onClose, order }) =
                     <DocumentCard
                       key={`${document.code}-${idx}`}
                       document={document}
-                      onView={() => showSuccess(`Opening ${document.label}`)}
-                      onDownload={() => showSuccess(`Downloading ${document.label}`)}
+                      onView={() => onOpenDocument?.(document, 'view')}
+                      onDownload={() => onOpenDocument?.(document, 'download')}
                     />
                   ))}
                 </div>

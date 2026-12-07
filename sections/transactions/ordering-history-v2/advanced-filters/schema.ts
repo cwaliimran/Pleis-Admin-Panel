@@ -1,3 +1,4 @@
+import { withFacetOptions } from '../../module-history-shared';
 import { FilterFieldDef, FilterOption, FilterSectionDef } from './types';
 
 const ANY_OPTION: FilterOption = { value: 'any', label: 'Any' };
@@ -14,39 +15,27 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         label: 'Company',
         type: 'pill',
         superAdminOnly: true,
-        options: [
-          { value: 'cabaret-grupa', label: 'Cabaret Grupa d.o.o.' },
-          { value: 'nokturno-ugostiteljstvo', label: 'Nokturno Ugostiteljstvo d.o.o.' },
-          { value: 'alcatraz-events', label: 'Alcatraz Events j.d.o.o.' },
-        ],
+        options: [],
       },
       {
         id: 'organization',
         label: 'Organization',
         type: 'pill',
         primary: true,
-        options: [
-          { value: 'pleis-cabaret', label: 'PLEIS Cabaret', companyId: 'cabaret-grupa' },
-          { value: 'nokturno', label: 'Nokturno', companyId: 'nokturno-ugostiteljstvo' },
-          { value: 'alcatraz-zagreb', label: 'Alcatraz Zagreb', companyId: 'alcatraz-events' },
-        ],
+        options: [],
       },
       {
         id: 'venue',
         label: 'Venue',
         type: 'pill',
         primary: true,
-        options: [
-          { value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva', companyId: 'cabaret-grupa' },
-          { value: 'nokturno-jarun', label: 'Nokturno — Jarun', companyId: 'nokturno-ugostiteljstvo' },
-          { value: 'alcatraz-centar', label: 'Alcatraz — Centar', companyId: 'alcatraz-events' },
-        ],
+        options: [],
       },
       {
         id: 'deliveryLocation',
         label: 'Delivery location',
         type: 'select',
-        options: [ANY_OPTION, { value: 'stol-1', label: 'Stol 1' }, { value: 'stol-2', label: 'Stol 2' }, { value: 'sank', label: 'Šank' }],
+        options: [ANY_OPTION],
       },
     ],
   },
@@ -181,7 +170,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'batch',
         label: 'Batch',
         type: 'select',
-        options: [ANY_OPTION, { value: 'PB-2026-06-30', label: 'PB-2026-06-30' }, { value: 'not-in-a-batch', label: 'Not in a batch' }],
+        options: [ANY_OPTION, { value: 'not-in-a-batch', label: 'Not in a batch' }],
       },
       {
         id: 'fiscalizationStatus',
@@ -207,13 +196,17 @@ export const getFieldById = (id: string): FilterFieldDef | undefined => ALL_FIEL
 export const getOptionLabel = (fieldId: string, value: string): string | undefined =>
   getFieldById(fieldId)?.options?.find((option) => option.value === value)?.label;
 
-export const getScopedSections = (companyId?: string): FilterSectionDef[] => {
-  if (!companyId) return FILTER_SECTIONS;
+/** Live option lists from the API (scope, delivery locations, menu items …), keyed by field id. */
+export type FilterFacets = Record<string, FilterOption[] | undefined>;
 
-  return FILTER_SECTIONS.map((section) => ({
+export const getScopedSections = (companyId?: string, facets?: FilterFacets): FilterSectionDef[] => {
+  if (!companyId) return withFacetOptions(FILTER_SECTIONS, facets);
+
+  const scoped = FILTER_SECTIONS.map((section) => ({
     ...section,
     fields: section.fields
       .filter((field) => !field.superAdminOnly)
       .map((field) => ({ ...field, options: field.options?.filter((option) => !option.companyId || option.companyId === companyId) })),
   }));
+  return withFacetOptions(scoped, facets);
 };

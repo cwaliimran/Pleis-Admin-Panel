@@ -8,7 +8,7 @@ import { useBoolean } from '@/hooks/useBoolean';
 import { useTableSort } from '@/hooks/useTableSort';
 import { FC, useMemo } from 'react';
 import HistoryFilterButton from '../../../history-filter-button';
-import { countActiveFilters, FilterValues, TransactionFiltersPanel } from '../../advanced-filters';
+import { countActiveFilters, FilterOption, FilterValues, TransactionFiltersPanel } from '../../advanced-filters';
 import { capturedTimestamp } from '../../forms/format';
 import { Transaction } from '../../types/types';
 import TransactionHistoryFilters from '../filters/transaction-history-filters';
@@ -45,12 +45,16 @@ interface TransactionHistoryTableProps {
   onView: (item: Transaction) => void;
   onDownloadDocuments: (item: Transaction) => void;
   onExclude: (item: Transaction) => void;
+  onRefund: (item: Transaction) => void;
+  onChargeback: (item: Transaction) => void;
   dateBasis: string;
   onDateBasisChange: (value: string) => void;
   fromDate: string;
   toDate: string;
   onDateRangeChange: (from: string, to: string) => void;
   advancedFilters: FilterValues;
+  /** Organizations from the API facets (scope filter). */
+  organizationOptions?: FilterOption[];
   onApplyAdvancedFilters: (values: FilterValues) => void;
   onClearAdvancedFilters: () => void;
 }
@@ -66,12 +70,15 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
   onView,
   onDownloadDocuments,
   onExclude,
+  onRefund,
+  onChargeback,
   dateBasis,
   onDateBasisChange,
   fromDate,
   toDate,
   onDateRangeChange,
   advancedFilters,
+  organizationOptions,
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
 }) => {
@@ -106,6 +113,7 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
         onOpenChange={advancedFiltersPanel.setValue}
         values={advancedFilters}
         isOrganizer={isOrganizer}
+        organizationOptions={organizationOptions}
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
       />
@@ -123,6 +131,8 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
                 onView={onView}
                 onDownloadDocuments={onDownloadDocuments}
                 onExclude={onExclude}
+                onRefund={onRefund}
+                onChargeback={onChargeback}
               />
             ))}
           </TableBodyWrapper>

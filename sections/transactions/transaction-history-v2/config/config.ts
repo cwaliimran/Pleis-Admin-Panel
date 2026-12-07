@@ -10,9 +10,15 @@ export const CATEGORY_CONFIG: Record<TransactionCategory, { label: string; dotCl
 };
 
 export const TRANSACTION_STATUS_VARIANTS: Record<TransactionStatus, CustomBadgeVariant> = {
+  pending: 'warning',
+  awaiting_confirmation: 'warning',
+  awaiting_payment: 'warning',
   completed: 'success',
-  refunded: 'info',
   failed: 'error',
+  cancelled: 'default',
+  expired: 'default',
+  refunded: 'info',
+  partially_refunded: 'info',
 };
 
 export const SETTLEMENT_VARIANTS: Record<Exclude<SettlementStatus, null>, CustomBadgeVariant> = {

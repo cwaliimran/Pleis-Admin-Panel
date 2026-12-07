@@ -2,6 +2,7 @@
 
 import { AppLoading } from '@/components/atoms/app-loading';
 import ConfirmDialog from '@/components/comfirm-dialog/confirm-dialog';
+import CancelEventModal from './cancel-event-modal';
 import ImageWithFallback from '@/components/common/img-with-fallback';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -34,6 +35,7 @@ const EventDetailsPage = () => {
   const router = useRouter();
 
   const deleteModal = useBoolean();
+  const cancelEventModal = useBoolean();
 
   const [loading, setLoading] = React.useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -320,6 +322,19 @@ const EventDetailsPage = () => {
                         )}
                       </div>
 
+                      {/* Cancel event: refunds every paid ticket purchase (Monri v1.9 §6.10) */}
+                      {(event?.status === 'active' || event?.status === 'inactive' || event?.status === 'cancelled') && (
+                        <div className="w-full sm:w-auto">
+                          <Button
+                            variant={event?.status === 'cancelled' ? 'outline' : 'destructive'}
+                            onClick={cancelEventModal.onTrue}
+                            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-3xl px-4 py-2 sm:w-auto"
+                          >
+                            {event?.status === 'cancelled' ? 'Cancellation refunds' : 'Cancel event'}
+                          </Button>
+                        </div>
+                      )}
+
                       {/* Clone Button */}
                       <div className="w-full sm:w-auto">
                         <Button
@@ -335,7 +350,7 @@ const EventDetailsPage = () => {
                       <div className="w-full sm:w-auto">
                         <Button
                           onClick={handleUpdateEvent}
-                          disabled={isUpdating}
+                          disabled={isUpdating || event?.status === 'cancelled'}
                           variant="default"
                           className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-3xl px-4 py-2 sm:w-auto"
                         >
@@ -486,6 +501,8 @@ const EventDetailsPage = () => {
           </div>
         </div>
       )}
+
+      <CancelEventModal open={cancelEventModal.value} eventId={event?._id || ''} onClose={cancelEventModal.onFalse} />
 
       <ConfirmDialog
         open={deleteModal.value}

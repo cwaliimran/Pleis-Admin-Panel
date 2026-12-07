@@ -47,6 +47,7 @@ interface SubscriptionHistoryTableProps {
   onClearAdvancedFilters: () => void;
   subtitle: string;
   isOrganizer: boolean;
+  companyOptions?: { value: string; label: string }[];
 }
 
 const SubscriptionHistoryTable: FC<SubscriptionHistoryTableProps> = ({
@@ -70,6 +71,7 @@ const SubscriptionHistoryTable: FC<SubscriptionHistoryTableProps> = ({
   onClearAdvancedFilters,
   subtitle,
   isOrganizer,
+  companyOptions,
 }) => {
   const advancedFiltersPanel = useBoolean(false);
   const headLabel = isOrganizer ? HEAD_LABEL.filter((column) => column.id !== 'company') : HEAD_LABEL;
@@ -103,6 +105,7 @@ const SubscriptionHistoryTable: FC<SubscriptionHistoryTableProps> = ({
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
         isOrganizer={isOrganizer}
+        companyOptions={companyOptions}
       />
 
       <div className="min-h-[45vh] rounded-lg border">

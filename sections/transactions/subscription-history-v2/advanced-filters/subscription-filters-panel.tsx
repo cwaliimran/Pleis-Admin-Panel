@@ -15,11 +15,15 @@ interface SubscriptionFiltersPanelProps {
   onApply: (values: FilterValues) => void;
   onClear: () => void;
   isOrganizer?: boolean;
+  /** Companies with subscription payments (live, from the API). */
+  companyOptions?: { value: string; label: string }[];
 }
 
-const SubscriptionFiltersPanel: FC<SubscriptionFiltersPanelProps> = ({ open, onOpenChange, values, onApply, onClear, isOrganizer = false }) => {
+const SubscriptionFiltersPanel: FC<SubscriptionFiltersPanelProps> = ({ open, onOpenChange, values, onApply, onClear, isOrganizer = false, companyOptions = [] }) => {
   const [draft, setDraft] = useState<FilterValues>(values);
-  const fields = isOrganizer ? FILTER_FIELDS.filter((field) => !field.superAdminOnly) : FILTER_FIELDS;
+  const fields = (isOrganizer ? FILTER_FIELDS.filter((field) => !field.superAdminOnly) : FILTER_FIELDS).map((field) =>
+    field.id === 'company' ? { ...field, options: companyOptions } : field
+  );
 
   useEffect(() => {
     if (open) setDraft(values);

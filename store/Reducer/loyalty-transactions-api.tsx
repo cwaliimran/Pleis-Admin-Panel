@@ -188,10 +188,36 @@ export const loyaltyTransactionsApi = createApi({
       transformResponse: (res: any) => ({
         rows: res?.data?.rows || [],
         stats: res?.data?.stats || {},
+        facets: res?.data?.facets,
         visibility: res?.data?.visibility,
         meta: res?.meta || { page: 1, limit: 25, total: 0, totalPages: 1 },
       }),
       providesTags: ['loyalty-transaction'],
+    }),
+
+    getModuleHistory: builder.query({
+      query: ({ isAdmin, module, ...params }: { isAdmin: boolean; module: string; [key: string]: string | number | boolean | undefined }) => {
+        const clean: Record<string, string | number | boolean> = {};
+        Object.entries(params).forEach(([key, value]) => {
+          if (value !== undefined && value !== '') clean[key] = value;
+        });
+        return { url: API_ROUTES.MODULE_HISTORY(isAdmin, module), method: 'GET', params: clean };
+      },
+      transformResponse: (res: any) => ({
+        rows: res?.data?.rows || [],
+        facets: res?.data?.facets,
+        visibility: res?.data?.visibility,
+        meta: res?.meta || { page: 1, limit: 20, total: 0, totalPages: 1, exact: true },
+      }),
+      providesTags: ['loyalty-transaction'],
+    }),
+
+    getModuleHistoryFacets: builder.query({
+      query: ({ isAdmin, module }: { isAdmin: boolean; module: string }) => ({
+        url: API_ROUTES.MODULE_HISTORY_FACETS(isAdmin, module),
+        method: 'GET',
+      }),
+      transformResponse: (res: any) => res?.data?.facets,
     }),
 
     excludeLedgerEntry: builder.mutation({
@@ -200,6 +226,49 @@ export const loyaltyTransactionsApi = createApi({
         method: 'POST',
         body: { reason },
       }),
+      invalidatesTags: ['loyalty-transaction'],
+    }),
+
+    /** Refund dialog: can this row be refunded, what is left, lines, reasons. */
+    getRefundContext: builder.query({
+      query: ({ isAdmin, originalEntryId }: { isAdmin: boolean; originalEntryId: string }) => ({
+        url: API_ROUTES.REFUND_CONTEXT(isAdmin),
+        method: 'GET',
+        params: { originalEntryId },
+      }),
+      transformResponse: (res: any) => res?.data,
+      keepUnusedDataFor: 0,
+    }),
+
+    previewRefund: builder.mutation({
+      query: ({ isAdmin, ...body }: { isAdmin: boolean; [key: string]: unknown }) => ({
+        url: API_ROUTES.REFUND_PREVIEW(isAdmin),
+        method: 'POST',
+        body,
+      }),
+      transformResponse: (res: any) => res?.data,
+    }),
+
+    createRefund: builder.mutation({
+      query: ({ isAdmin, idempotencyKey, ...body }: { isAdmin: boolean; idempotencyKey: string; [key: string]: unknown }) => ({
+        url: API_ROUTES.REFUNDS(isAdmin),
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: { ...body, idempotencyKey },
+      }),
+      transformResponse: (res: any) => res?.data,
+      invalidatesTags: ['loyalty-transaction'],
+    }),
+
+    /** Superadmin: the guest's bank took the money back (no Monri call). */
+    recordChargeback: builder.mutation({
+      query: ({ idempotencyKey, ...body }: { originalEntryId: string; note: string; idempotencyKey: string }) => ({
+        url: API_ROUTES.REFUND_CHARGEBACK,
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: { ...body, idempotencyKey },
+      }),
+      transformResponse: (res: any) => res?.data,
       invalidatesTags: ['loyalty-transaction'],
     }),
 
@@ -258,5 +327,11 @@ export const {
 } = loyaltyTransactionsApi;
 
 export const useGetTransactionLedgerQuery = loyaltyTransactionsApi.endpoints.getTransactionLedger.useQuery;
+export const useGetModuleHistoryQuery = loyaltyTransactionsApi.endpoints.getModuleHistory.useQuery;
+export const useGetModuleHistoryFacetsQuery = loyaltyTransactionsApi.endpoints.getModuleHistoryFacets.useQuery;
 export const useExcludeLedgerEntryMutation = loyaltyTransactionsApi.endpoints.excludeLedgerEntry.useMutation;
 export const useGetOrderTransactionsAnalyticsQuery = loyaltyTransactionsApi.endpoints.getOrderTransactionsAnalytics.useQuery;
+export const useGetRefundContextQuery = loyaltyTransactionsApi.endpoints.getRefundContext.useQuery;
+export const usePreviewRefundMutation = loyaltyTransactionsApi.endpoints.previewRefund.useMutation;
+export const useCreateRefundMutation = loyaltyTransactionsApi.endpoints.createRefund.useMutation;
+export const useRecordChargebackMutation = loyaltyTransactionsApi.endpoints.recordChargeback.useMutation;

@@ -4,7 +4,8 @@ import ConfirmDialog from '@/components/comfirm-dialog/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useOrganizerOrganization } from '@/hooks/useOrganizerOrganization';
-import { useUpdateUserReservationStatusMutation } from '@/store/Reducer/user-reservations-api';
+import { ReservationCancelPreview, useLazyGetReservationCancelPreviewQuery, useUpdateUserReservationStatusMutation } from '@/store/Reducer/user-reservations-api';
+import { refusalMessage } from '@/sections/transactions/transaction-history-v2/components/modals/refund-messages';
 import { getErrorMessage } from '@/utils/api';
 import { showError, showSuccess } from '@/utils/toast';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
@@ -54,6 +55,8 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
   const statusConfirm = useBoolean();
 
   const [updateStatus] = useUpdateUserReservationStatusMutation();
+  const [loadCancelPreview] = useLazyGetReservationCancelPreviewQuery();
+  const [cancelPreview, setCancelPreview] = useState<ReservationCancelPreview | null>(null);
 
   const weekDates = useMemo(() => Array.from({ length: 7 }, (_, index) => format(addDays(weekStart, index), ISO)), [weekStart]);
 
@@ -160,8 +163,17 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
 
   // Prototype v3.2: Reject, Cancel and No-show cannot be undone, so they ask first;
   // Confirm and Check in apply directly.
-  const handleRequestStatus = (item: Reservation, status: ReservationStatus) => {
+  const handleRequestStatus = async (item: Reservation, status: ReservationStatus) => {
     if (IRREVERSIBLE_STATUSES.includes(status)) {
+      setCancelPreview(null);
+      // Cancelling a confirmed reservation refunds the prepayment and charges a penalty (Monri v1.9 §7).
+      if (status === 'cancelled' && item.status === 'confirmed') {
+        try {
+          setCancelPreview(await loadCancelPreview({ id: item.id }).unwrap());
+        } catch {
+          setCancelPreview(null);
+        }
+      }
       setPendingStatus({ item, status });
       statusConfirm.onTrue();
       return;
@@ -180,10 +192,31 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     const { item, status } = pendingStatus;
     const label = RESERVATION_STATUS_CONFIG[status].label;
 
+    if (status === 'cancelled' && cancelPreview?.applies) {
+      const eur = (c?: number) => `€${((c || 0) / 100).toFixed(2)}`;
+      if (cancelPreview.refused) {
+        return {
+          title: 'Cancel reservation?',
+          content: `The prepayment cannot be refunded now, so the reservation cannot be cancelled: ${refusalMessage(cancelPreview.refused.code)}`,
+          confirmText: 'Yes, cancel',
+        };
+      }
+      const penalty = (cancelPreview.penaltyCents || 0) > 0 ? ` and a penalty of ${eur(cancelPreview.penaltyCents)}` : '';
+      return {
+        title: 'Cancel this reservation?',
+        content: cancelPreview.paid
+          ? `The guest gets ${eur(cancelPreview.guestGetsCents)} back. You pay the processing fees of ${eur(cancelPreview.processingFeesCents)}${penalty}.`
+          : (cancelPreview.penaltyCents || 0) > 0
+            ? `You pay a penalty of ${eur(cancelPreview.penaltyCents)}.`
+            : `This sets ${item.guestName}'s reservation to Cancelled. It cannot be changed back.`,
+        confirmText: 'Yes, cancel',
+      };
+    }
+
     if (status === 'cancelled' && item.payment === 'paid') {
       return {
         title: 'Cancel reservation?',
-        content: `${item.guestName} has paid the minimum spend. If the free cancellation window is closed, the prepayment is already with the organizer: the organizer refunds the guest directly and the commission is reversed on the next statement. This cannot be changed back.`,
+        content: `This sets ${item.guestName}'s reservation to Cancelled. It cannot be changed back.`,
         confirmText: 'Yes, cancel',
       };
     }
@@ -197,7 +230,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
       content: `This sets ${item.guestName}'s reservation to ${label}. It cannot be changed back.${forfeitNote}`,
       confirmText,
     };
-  }, [pendingStatus]);
+  }, [pendingStatus, cancelPreview]);
 
   const dayLabel = format(parseISO(selectedDate), 'EEE dd/MM');
   const typeName = types.find((type) => type.typeId === selectedTypeId)?.name;

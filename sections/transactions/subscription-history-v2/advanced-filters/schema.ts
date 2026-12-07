@@ -1,9 +1,8 @@
-import { MOCK_COMPANIES } from '../data/mock-data';
 import { FilterFieldDef } from './types';
 
 export const FILTER_FIELDS: FilterFieldDef[] = [
   { id: 'date', label: 'Select date', type: 'date-range' },
-  { id: 'company', label: 'Select by Company', type: 'pill', superAdminOnly: true, options: MOCK_COMPANIES },
+  { id: 'company', label: 'Select by Company', type: 'pill', superAdminOnly: true, options: [] },
   {
     id: 'type',
     label: 'Select by Type',

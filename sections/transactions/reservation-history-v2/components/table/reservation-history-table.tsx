@@ -10,6 +10,7 @@ import { useTableSort } from '@/hooks/useTableSort';
 import { FC } from 'react';
 import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, ReservationFiltersPanel } from '../../advanced-filters';
+import type { FilterFacets } from '../../advanced-filters/schema';
 import { Reservation } from '../../types/types';
 import ReservationHistoryFilters from '../filters/reservation-history-filters';
 import ReservationHistoryPagination from '../pagination/reservation-history-pagination';
@@ -46,6 +47,8 @@ interface ReservationHistoryTableProps {
   advancedFilters: FilterValues;
   onApplyAdvancedFilters: (values: FilterValues, search: string) => void;
   onClearAdvancedFilters: () => void;
+  scopeCompanyId?: string;
+  facets?: FilterFacets;
 }
 
 const ReservationHistoryTable: FC<ReservationHistoryTableProps> = ({
@@ -67,6 +70,8 @@ const ReservationHistoryTable: FC<ReservationHistoryTableProps> = ({
   advancedFilters,
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
+  scopeCompanyId,
+  facets,
 }) => {
   const { sortedData, sortConfig, handleSort } = useTableSort({ data });
   const advancedFiltersPanel = useBoolean(false);
@@ -109,6 +114,8 @@ const ReservationHistoryTable: FC<ReservationHistoryTableProps> = ({
         search={search}
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
+        scopeCompanyId={scopeCompanyId}
+        facets={facets}
       />
 
       <div className="min-h-[45vh] rounded-lg border">

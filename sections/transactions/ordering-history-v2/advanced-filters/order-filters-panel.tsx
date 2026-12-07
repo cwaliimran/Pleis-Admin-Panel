@@ -13,7 +13,7 @@ import { getDefaultFilterValues } from './default-values';
 import { FilterFieldRow } from './filter-field';
 import FilterSection from './filter-section';
 import { DEFAULT_SAVED_VIEWS } from './saved-views';
-import { getScopedSections } from './schema';
+import { FilterFacets, getScopedSections } from './schema';
 import { FilterValue, FilterValues, SavedFilterView } from './types';
 
 const SEARCH_SECTION_ID = 'search';
@@ -29,9 +29,10 @@ interface OrderFiltersPanelProps {
   onApply: (values: FilterValues, search: string) => void;
   onClear: () => void;
   scopeCompanyId?: string;
+  facets?: FilterFacets;
 }
 
-const OrderFiltersPanel: FC<OrderFiltersPanelProps> = ({ open, onOpenChange, values, search, onApply, onClear, scopeCompanyId }) => {
+const OrderFiltersPanel: FC<OrderFiltersPanelProps> = ({ open, onOpenChange, values, search, onApply, onClear, scopeCompanyId, facets }) => {
   const [draft, setDraft] = useState<FilterValues>(values);
   const [draftSearch, setDraftSearch] = useState(search);
   const [savedViews, setSavedViews] = useState<SavedFilterView[]>(DEFAULT_SAVED_VIEWS);
@@ -46,7 +47,7 @@ const OrderFiltersPanel: FC<OrderFiltersPanelProps> = ({ open, onOpenChange, val
     }
   }, [open, values, search]);
 
-  const sections = useMemo(() => getScopedSections(scopeCompanyId), [scopeCompanyId]);
+  const sections = useMemo(() => getScopedSections(scopeCompanyId, facets), [scopeCompanyId, facets]);
 
   const visibleSections = sections
     .map((section) => ({

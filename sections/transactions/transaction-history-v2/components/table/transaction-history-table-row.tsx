@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { Ban, Download, Eye, MoreVertical } from 'lucide-react';
+import { Ban, Download, Eye, Landmark, MoreVertical, RotateCcw } from 'lucide-react';
 import { FC } from 'react';
 import { CategoryTypeCell, DocumentBadges, FiscalizationCell, SettlementCell } from './cell-parts';
 import { formatEuro, formatPercent, getPleisFees } from '../../forms/format';
@@ -14,11 +14,31 @@ interface TransactionHistoryTableRowProps {
   onView: (item: Transaction) => void;
   onDownloadDocuments: (item: Transaction) => void;
   onExclude: (item: Transaction) => void;
+  onRefund: (item: Transaction) => void;
+  onChargeback: (item: Transaction) => void;
   isOrganizer?: boolean;
 }
 
-const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({ item, onView, onDownloadDocuments, onExclude, isOrganizer = false }) => {
+/**
+ * Whether the row menu offers "Refund via Monri" (prototype v12.8 refundState).
+ * A quick check on the row; the dialog asks the server for the full answer.
+ * The rules are listed in backend refunds/REFUND_RULES_REFERENCE.txt.
+ */
+const canRefund = (item: Transaction, isOrganizer: boolean): boolean => {
+  const type = item.transactionType || '';
+  if (item.linkedEntryId || /_refund$/.test(type)) return false;
+  if (['reservation_cancel_penalty', 'reservation_commission', 'balance_carry'].includes(type) || item.category === 'loyalty') return false;
+  if (item.paymentChannel === 'offapp') return false;
+  if (!['completed', 'partially_refunded'].includes(item.status)) return false;
+  if ((item.detail.refund?.pendingAmount ?? 0) > 0) return false;
+  if ((item.category === 'subscriptions' || item.category === 'ticketing') && isOrganizer) return false;
+  if (item.settlementStatus === 'EXCLUDED') return false;
+  return true;
+};
+
+const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({ item, onView, onDownloadDocuments, onExclude, onRefund, onChargeback, isOrganizer = false }) => {
   const { moneySplit, fiscalization } = item.detail;
+  const refundable = canRefund(item, isOrganizer);
 
   return (
     <TableRow className="hover:bg-muted/50">
@@ -120,8 +140,17 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({ item,
                 <Download />
                 Download documents
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={!refundable} onClick={() => onRefund(item)}>
+                <RotateCcw />
+                Refund via Monri
+              </DropdownMenuItem>
               {!isOrganizer && (
                 <>
+                  <DropdownMenuItem disabled={!refundable} onClick={() => onChargeback(item)}>
+                    <Landmark />
+                    Record chargeback
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem variant="destructive" disabled={item.settlementStatus === 'EXCLUDED'} onClick={() => onExclude(item)}>
                     <Ban />

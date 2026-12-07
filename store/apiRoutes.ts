@@ -543,6 +543,19 @@ export const API_ROUTES = {
   TRANSACTION_LEDGER: (isAdmin: boolean) => (isAdmin ? '/admin/transaction-ledger' : '/organizer/transaction-ledger'),
   TRANSACTION_LEDGER_EXPORT: (isAdmin: boolean) => (isAdmin ? '/admin/transaction-ledger/export' : '/organizer/transaction-ledger/export'),
   TRANSACTION_LEDGER_EXCLUDE: (entryId: string) => `/admin/payouts/ledger-entries/${entryId}/exclude`,
+  // Refunds through Monri v1.9 (refund dialog on the transaction list).
+  REFUNDS: (isAdmin: boolean) => (isAdmin ? '/admin/refunds' : '/organizer/refunds'),
+  REFUND_CONTEXT: (isAdmin: boolean) => (isAdmin ? '/admin/refunds/context' : '/organizer/refunds/context'),
+  REFUND_CHARGEBACK: '/admin/refunds/chargeback',
+  REFUND_PREVIEW: (isAdmin: boolean) => (isAdmin ? '/admin/refunds/preview' : '/organizer/refunds/preview'),
+  EVENT_CANCEL_PREVIEW: (isAdmin: boolean, id: string) => (isAdmin ? `/admin/events/${id}/cancel-preview` : `/organizer/events/${id}/cancel-preview`),
+  EVENT_CANCEL: (isAdmin: boolean, id: string) => (isAdmin ? `/admin/events/${id}/cancel` : `/organizer/events/${id}/cancel`),
+  RESERVATION_CANCEL_PREVIEW: (isAdmin: boolean, id: string) =>
+    isAdmin ? `/admin/reservations/${id}/cancel-preview` : `/organizer/reservations/${id}/cancel-preview`,
+  /** Module pages (#2): ordering | reservations | ticketing | subscriptions */
+  MODULE_HISTORY: (isAdmin: boolean, module: string) => `/${isAdmin ? 'admin' : 'organizer'}/module-history/${module}`,
+  MODULE_HISTORY_EXPORT: (isAdmin: boolean, module: string) => `/${isAdmin ? 'admin' : 'organizer'}/module-history/${module}/export`,
+  MODULE_HISTORY_FACETS: (isAdmin: boolean, module: string) => `/${isAdmin ? 'admin' : 'organizer'}/module-history/${module}/facets`,
 
   ORGANIZER_ORGANIZATION_ANALYTICS: `/organizer/organizations-analytics/`,
   ADMIN_ORGANIZATION_ANALYTICS: `/admin/organizations-analytics/`,

@@ -22,7 +22,7 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
   const documentsRef = useRef<HTMLDivElement>(null);
   if (!transaction) return null;
 
-  const { moneySplit, parties, settlement, fiscalization, paymentAttempts } = transaction.detail;
+  const { moneySplit, parties, settlement, fiscalization, paymentAttempts, refund, linkedRows } = transaction.detail;
   const moduleLabel = CATEGORY_CONFIG[transaction.category].label;
 
   return (
@@ -89,6 +89,11 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
 
           <DetailSection title="Money split">
             <InfoLine label="Gross" value={formatEuro(moneySplit.gross)} />
+            {moneySplit.tipAmount != null && <InfoLine label="Tip" value={formatEuro(moneySplit.tipAmount)} />}
+            {moneySplit.voucherAmount != null && <InfoLine label="Voucher applied" value={formatSignedEuro(-moneySplit.voucherAmount)} />}
+            {moneySplit.capturedAmount != null && moneySplit.capturedAmount !== moneySplit.gross && (
+              <InfoLine label="Captured" value={formatEuro(moneySplit.capturedAmount)} />
+            )}
             {moneySplit.commissionAmount != null && (
               <InfoLine
                 label="Commission"
@@ -99,7 +104,14 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
             )}
             {!isOrganizer && (
               <>
-                {moneySplit.processingFeeAmount != null && <InfoLine label="Processing fee" value={formatEuro(moneySplit.processingFeeAmount)} />}
+                {moneySplit.processingFeeAmount != null && (
+                  <InfoLine
+                    label="Processing fee"
+                    value={[formatEuro(moneySplit.processingFeeAmount), moneySplit.processingFeeRate != null && formatPercent(moneySplit.processingFeeRate)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  />
+                )}
                 {moneySplit.serviceFeeAmount != null && <InfoLine label="Service fee" value={formatEuro(moneySplit.serviceFeeAmount)} />}
                 {moneySplit.gatewayCostAmount != null && <InfoLine label="Gateway cost" value={formatSignedEuro(moneySplit.gatewayCostAmount)} />}
                 {moneySplit.pleisNet != null && <InfoLine label="Pleis net" value={formatEuro(moneySplit.pleisNet)} />}
@@ -142,7 +154,34 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
 
           {transaction.status !== 'failed' && (
             <DetailSection title="Refund">
-              <InfoLine label="Status" value={transaction.status === 'refunded' ? 'Refunded' : 'Not refunded'} />
+              <InfoLine
+                label="Status"
+                value={
+                  transaction.status === 'refunded'
+                    ? 'Refunded'
+                    : refund?.refundedAmount
+                      ? `Refunded ${formatEuro(refund.refundedAmount)} of ${formatEuro(moneySplit.capturedAmount ?? moneySplit.gross)}`
+                      : 'Not refunded'
+                }
+              />
+              {!!refund?.pendingAmount && <InfoLine label="Pending at Monri" value={formatEuro(refund.pendingAmount)} />}
+              <InfoLine label="Caused by" value={refund?.causedBy ?? undefined} />
+              <InfoLine label="Reason" value={refund?.reasonCode?.replaceAll('_', ' ')} />
+              <InfoLine label="Refund ID" value={refund?.number ?? undefined} />
+            </DetailSection>
+          )}
+
+          {!!linkedRows?.length && (
+            <DetailSection title="Linked rows">
+              {linkedRows.map((linked) => (
+                <InfoLine
+                  key={linked.id}
+                  label={linked.transactionType?.replaceAll('_', ' ') || 'Row'}
+                  value={[formatEuro(linked.amount), linked.organizerNet != null && `organizer ${formatSignedEuro(linked.organizerNet)}`, linked.status]
+                    .filter(Boolean)
+                    .join(' · ')}
+                />
+              ))}
             </DetailSection>
           )}
 

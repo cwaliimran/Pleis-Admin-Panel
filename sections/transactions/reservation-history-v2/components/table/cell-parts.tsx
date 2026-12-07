@@ -5,7 +5,7 @@ import { formatEuro } from '../../forms/format';
 import { ReservationCondition, ReservationStatus, ReservationTypeCategory, ReservationVoucher, SettlementStatus } from '../../types/types';
 
 export const ReservationTypeCell: FC<{ typeCategory: ReservationTypeCategory; typeLabel: string }> = ({ typeCategory, typeLabel }) => {
-  const config = RESERVATION_TYPE_CONFIG[typeCategory];
+  const config = RESERVATION_TYPE_CONFIG[typeCategory] ?? { dotClassName: 'bg-cyan-500' };
   return (
     <div className="flex items-center gap-2 font-medium">
       <span className={`h-2 w-2 rounded-full ${config.dotClassName}`} />

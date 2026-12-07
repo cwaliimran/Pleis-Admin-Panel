@@ -1,14 +1,11 @@
+import { withFacetOptions } from '../../module-history-shared';
 import { FilterFieldDef, FilterOption, FilterSectionDef } from './types';
 
 const ANY_OPTION: FilterOption = { value: 'any', label: 'Any' };
 
 const pills = (...values: string[]): FilterOption[] => values.map((value) => ({ value, label: value }));
 
-const VENUE_OPTIONS: FilterOption[] = [
-  { value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva', companyId: 'cabaret-grupa' },
-  { value: 'nokturno-jarun', label: 'Nokturno — Jarun', companyId: 'nokturno-ugostiteljstvo' },
-  { value: 'alcatraz-centar', label: 'Alcatraz — Centar', companyId: 'alcatraz-events' },
-];
+const VENUE_OPTIONS: FilterOption[] = [];
 
 export const FILTER_SECTIONS: FilterSectionDef[] = [
   {
@@ -20,57 +17,33 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         label: 'Company',
         type: 'pill',
         superAdminOnly: true,
-        options: [
-          { value: 'cabaret-grupa', label: 'Cabaret Grupa d.o.o.' },
-          { value: 'nokturno-ugostiteljstvo', label: 'Nokturno Ugostiteljstvo d.o.o.' },
-          { value: 'alcatraz-events', label: 'Alcatraz Events j.d.o.o.' },
-        ],
+        options: [],
       },
       {
         id: 'organization',
         label: 'Organization',
         type: 'pill',
         primary: true,
-        options: [
-          { value: 'pleis-cabaret', label: 'PLEIS Cabaret', companyId: 'cabaret-grupa' },
-          { value: 'nokturno', label: 'Nokturno', companyId: 'nokturno-ugostiteljstvo' },
-          { value: 'alcatraz-zagreb', label: 'Alcatraz Zagreb', companyId: 'alcatraz-events' },
-        ],
+        options: [],
       },
       { id: 'venue', label: 'Venue', type: 'pill', primary: true, options: VENUE_OPTIONS },
       {
         id: 'linkedEvent',
         label: 'Linked event',
         type: 'select',
-        options: [
-          ANY_OPTION,
-          { value: 'nokturno-opening', label: 'Nokturno Opening' },
-          { value: 'ljetna-terasa-live', label: 'Ljetna Terasa Live' },
-          { value: 'cabaret-noir', label: 'Cabaret Noir' },
-          { value: 'cabaret-season-2026', label: 'Cabaret Season 2026' },
-        ],
+        options: [ANY_OPTION],
       },
       {
         id: 'reservationType',
         label: 'Reservation type',
         type: 'select',
-        options: [
-          ANY_OPTION,
-          { value: 'standard_table', label: 'Standard table' },
-          { value: 'vip_booth', label: 'VIP booth' },
-          { value: 'group_table', label: 'Group table' },
-        ],
+        options: [ANY_OPTION],
       },
       {
         id: 'timeslot',
         label: 'Timeslot',
         type: 'select',
-        options: [
-          ANY_OPTION,
-          { value: 'first_seating', label: 'First seating' },
-          { value: 'second_seating', label: 'Second seating' },
-          { value: 'late_seating', label: 'Late seating' },
-        ],
+        options: [ANY_OPTION],
       },
       { id: 'timeOfDay', label: 'Time of day', type: 'range', unit: 'h' },
     ],
@@ -94,13 +67,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'occasion',
         label: 'Occasion',
         type: 'select',
-        options: [
-          ANY_OPTION,
-          { value: 'birthday', label: 'Birthday' },
-          { value: 'anniversary', label: 'Anniversary' },
-          { value: 'business', label: 'Business' },
-          { value: 'other', label: 'Other' },
-        ],
+        options: [ANY_OPTION],
       },
       { id: 'hasGuestNote', label: 'Has guest note', type: 'tristate' },
       { id: 'autoConfirmed', label: 'Auto-confirmed', type: 'tristate' },
@@ -152,7 +119,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
       { id: 'unspentBalance', label: 'Unspent balance', type: 'range', unit: 'EUR' },
       { id: 'voucherCode', label: 'Voucher code', type: 'text', placeholder: 'Type to match...' },
       { id: 'redeemableAt', label: 'Redeemable at', type: 'select', options: [ANY_OPTION, ...VENUE_OPTIONS] },
-      { id: 'settlementStatus', label: 'Settlement status', type: 'pill', primary: true, options: pills('HELD', 'PENDING', 'SETTLED', 'EXCLUDED') },
+      { id: 'settlementStatus', label: 'Settlement status', type: 'pill', primary: true, options: pills('HELD', 'PENDING', 'SETTLED', 'EXCLUDED', 'NO_TRANSACTION') },
       {
         id: 'exclusionReason',
         label: 'Exclusion reason',
@@ -208,13 +175,17 @@ export const getFieldById = (id: string): FilterFieldDef | undefined => ALL_FIEL
 export const getOptionLabel = (fieldId: string, value: string): string | undefined =>
   getFieldById(fieldId)?.options?.find((option) => option.value === value)?.label;
 
-export const getScopedSections = (companyId?: string): FilterSectionDef[] => {
-  if (!companyId) return FILTER_SECTIONS;
+/** Live option lists from the API (scope, types, events …), keyed by field id. */
+export type FilterFacets = Record<string, FilterOption[] | undefined>;
 
-  return FILTER_SECTIONS.map((section) => ({
+export const getScopedSections = (companyId?: string, facets?: FilterFacets): FilterSectionDef[] => {
+  if (!companyId) return withFacetOptions(FILTER_SECTIONS, facets);
+
+  const scoped = FILTER_SECTIONS.map((section) => ({
     ...section,
     fields: section.fields
       .filter((field) => !field.superAdminOnly)
       .map((field) => ({ ...field, options: field.options?.filter((option) => !option.companyId || option.companyId === companyId) })),
   }));
+  return withFacetOptions(scoped, facets);
 };

@@ -24,6 +24,10 @@ export interface OrderDocument {
   code: 'INV' | 'CONF' | 'STORNO';
   label: string;
   subtitle: string;
+  /** Billko invoice id (invoice PDF) */
+  id?: string;
+  /** Payment confirmation / invoice number */
+  number?: string;
 }
 
 export interface OrderDetail {
@@ -47,6 +51,7 @@ export interface OrderDetail {
 
 export interface Order {
   id: string;
+  orderId?: string;
   orderReference: string;
   transactionRef: string;
   company: string;

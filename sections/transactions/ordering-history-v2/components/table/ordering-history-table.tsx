@@ -10,6 +10,7 @@ import { useTableSort } from '@/hooks/useTableSort';
 import { FC } from 'react';
 import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, OrderFiltersPanel } from '../../advanced-filters';
+import type { FilterFacets } from '../../advanced-filters/schema';
 import { Order } from '../../types/types';
 import OrderingHistoryFilters from '../filters/ordering-history-filters';
 import OrderingHistoryPagination from '../pagination/ordering-history-pagination';
@@ -50,6 +51,7 @@ interface OrderingHistoryTableProps {
   onApplyAdvancedFilters: (values: FilterValues, search: string) => void;
   onClearAdvancedFilters: () => void;
   scopeCompanyId?: string;
+  facets?: FilterFacets;
 }
 
 const OrderingHistoryTable: FC<OrderingHistoryTableProps> = ({
@@ -72,6 +74,7 @@ const OrderingHistoryTable: FC<OrderingHistoryTableProps> = ({
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
   scopeCompanyId,
+  facets,
 }) => {
   const { sortedData, sortConfig, handleSort } = useTableSort({ data });
   const advancedFiltersPanel = useBoolean(false);
@@ -115,6 +118,7 @@ const OrderingHistoryTable: FC<OrderingHistoryTableProps> = ({
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
         scopeCompanyId={scopeCompanyId}
+        facets={facets}
       />
 
       <div className="min-h-[45vh] rounded-lg border">

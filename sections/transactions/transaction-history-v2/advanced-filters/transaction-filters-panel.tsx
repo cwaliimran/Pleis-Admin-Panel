@@ -5,13 +5,12 @@ import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetT
 import { showSuccess } from '@/utils/toast';
 import { Star } from 'lucide-react';
 import { FC, useEffect, useState } from 'react';
-import { MOCK_ORGANIZATIONS } from '../data/mock-data';
 import { FILTER_ACTIVE_SOFT } from '../config/theme';
 import { defaultValueForType, getDefaultFilterValues } from './default-values';
 import FilterSection from './filter-section';
 import { getFieldById, FILTER_SECTIONS } from './schema';
 import { DEFAULT_SAVED_VIEWS } from './saved-views';
-import { FilterValues, SavedFilterView } from './types';
+import { FilterOption, FilterValues, SavedFilterView } from './types';
 
 interface TransactionFiltersPanelProps {
   open: boolean;
@@ -20,6 +19,8 @@ interface TransactionFiltersPanelProps {
   isOrganizer: boolean;
   onApply: (values: FilterValues) => void;
   onClear: () => void;
+  /** Organizations the caller may see (API facets); value = organization id. */
+  organizationOptions?: FilterOption[];
 }
 
 const VISIBLE_FILTERS = new Set([
@@ -45,12 +46,20 @@ const LEDGER_SECTIONS = FILTER_SECTIONS.map((section) => ({
     }),
 })).filter((section) => section.fields.length);
 
-const TransactionFiltersPanel: FC<TransactionFiltersPanelProps> = ({ open, onOpenChange, values, isOrganizer, onApply, onClear }) => {
+const TransactionFiltersPanel: FC<TransactionFiltersPanelProps> = ({
+  open,
+  onOpenChange,
+  values,
+  isOrganizer,
+  onApply,
+  onClear,
+  organizationOptions: scopeOrganizations = [],
+}) => {
   const [draft, setDraft] = useState<FilterValues>(values);
   const [closedSections, setClosedSections] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<SavedFilterView[]>(DEFAULT_SAVED_VIEWS);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
-  const organizationOptions = [{ value: 'any', label: 'All organizations' }, ...MOCK_ORGANIZATIONS.map((name) => ({ value: name, label: name }))];
+  const organizationOptions = [{ value: 'any', label: 'All organizations' }, ...scopeOrganizations];
   const gross = draft.grossAmount;
   const invalidGross = Boolean(
     gross && typeof gross === 'object' && 'min' in gross && gross.min !== '' && gross.max !== '' && Number(gross.min) > Number(gross.max)

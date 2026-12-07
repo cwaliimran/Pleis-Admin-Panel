@@ -6,11 +6,11 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { showSuccess } from '@/utils/toast';
 import { Star } from 'lucide-react';
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useMemo, useState } from 'react';
 import { FILTER_ACTIVE_SOFT } from '../config/theme';
 import { defaultValueForType, getDefaultFilterValues } from './default-values';
 import FilterSection from './filter-section';
-import { getFieldById, isSectionDisabled, FILTER_SECTIONS } from './schema';
+import { FILTER_SECTIONS, FilterFacets, getFieldById, getTicketSections, isSectionDisabled } from './schema';
 import { DEFAULT_SAVED_VIEWS } from './saved-views';
 import { FilterValues, SavedFilterView } from './types';
 
@@ -21,9 +21,12 @@ interface TicketFiltersPanelProps {
   search: string;
   onApply: (values: FilterValues, search: string) => void;
   onClear: () => void;
+  isOrganizer?: boolean;
+  facets?: FilterFacets;
 }
 
-const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, values, search, onApply, onClear }) => {
+const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, values, search, onApply, onClear, isOrganizer = false, facets }) => {
+  const sections = useMemo(() => getTicketSections(isOrganizer, facets), [isOrganizer, facets]);
   const [draftSearch, setDraftSearch] = useState(search);
   const [draft, setDraft] = useState<FilterValues>(values);
   const [openSectionId, setOpenSectionId] = useState<string>(FILTER_SECTIONS[0].id);
@@ -120,7 +123,7 @@ const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, v
             </div>
           </div>
 
-          {FILTER_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <FilterSection
               key={section.id}
               section={section}

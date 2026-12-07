@@ -1,20 +1,26 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import { CurrentUrl } from '@/constant/constant';
 import { useBoolean } from '@/hooks/useBoolean';
-import { showSuccess } from '@/utils/toast';
+import { API_ROUTES } from '@/store/apiRoutes';
+import { useExcludeLedgerEntryMutation, useGetTransactionLedgerQuery } from '@/store/Reducer/loyalty-transactions-api';
+import { RootState } from '@/store/store';
+import { showError, showSuccess } from '@/utils/toast';
 import { CreditCard, Download } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
-import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
+import { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { FilterValues, getDefaultFilterValues } from './advanced-filters';
 import ExcludeTransactionModal from './components/modals/exclude-transaction-modal';
+import RefundTransactionModal from './components/modals/refund-transaction-modal';
+import ChargebackTransactionModal from './components/modals/chargeback-transaction-modal';
 import TransactionDetailModal from './components/modals/transaction-detail-modal';
 import TransactionStatCard from './components/stats/transaction-stat-card';
 import TransactionHistoryTable from './components/table/transaction-history-table';
-import { ALL_MOCK_TRANSACTIONS, MOCK_ORGANIZER_NAME, MOCK_PAGE_SIZE } from './data/mock-data';
-import { matchesDateRange } from './components/filters/filters';
-import { formatEuro, getPleisFees } from './forms/format';
-import { Transaction, TransactionDocument, TransactionStat } from './types/types';
+import { formatEuro } from './forms/format';
+import { buildLedgerQuery, fromLedgerRow } from './forms/fromLedger';
+import { Transaction, TransactionDocument, TransactionFacets, TransactionStat } from './types/types';
 
 interface TransactionHistoryViewProps {
   payoutsBatchesHref?: string;
@@ -22,112 +28,139 @@ interface TransactionHistoryViewProps {
   isOrganizer?: boolean;
 }
 
-const csvCell = (value: string | number | null | undefined) => {
-  const text = String(value ?? '');
-  const safeText = typeof value === 'string' && /^[\s]*[=+@-]/.test(text) ? `'${text}` : text;
-  return `"${safeText.replaceAll('"', '""')}"`;
-};
+const PAGE_SIZE = 25;
 
-const downloadFile = (content: Blob, filename: string) => {
-  const url = URL.createObjectURL(content);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+/** datetime-local value for a Date, in the browser's time zone. */
+const toLocalInput = (date: Date) => {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+const defaultFrom = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 29);
+  d.setHours(0, 0, 0, 0);
+  return toLocalInput(d);
 };
 
 const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-batches', isOrganizer = false }: TransactionHistoryViewProps) => {
+  const { user } = useSelector((state: RootState) => state.userSlice);
   const [page, setPage] = useState(1);
-  const [transactions, setTransactions] = useState(ALL_MOCK_TRANSACTIONS);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [showDocuments, setShowDocuments] = useState(false);
   const [transactionToExclude, setTransactionToExclude] = useState<Transaction | null>(null);
+  const [transactionToRefund, setTransactionToRefund] = useState<Transaction | null>(null);
+  const [transactionToChargeback, setTransactionToChargeback] = useState<Transaction | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
+  // Default: the last 30 days up to now (#3 period with time; To left open).
   const [dateBasis, setDateBasis] = useState('captured_at');
-  const [[fromDate, toDate], setDateRange] = useState(['2026-04-01T00:00', '2026-09-01T00:00']);
+  const [[fromDate, toDate], setDateRange] = useState<[string, string]>(() => [defaultFrom(), '']);
   const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
+  const [facets, setFacets] = useState<TransactionFacets | null>(null);
 
   const detailModal = useBoolean();
   const excludeModal = useBoolean();
+  const [excludeLedgerEntry] = useExcludeLedgerEntryMutation();
 
-  const filteredTransactions = useMemo(
-    () =>
-      transactions
-        .filter((item) => !isOrganizer || item.organization === MOCK_ORGANIZER_NAME)
-        .filter((item) => matchesDateRange(item, dateBasis, fromDate, toDate))
-        .filter((item) => matchesAdvancedFilters(item, advancedFilters)),
-    [transactions, isOrganizer, dateBasis, fromDate, toDate, advancedFilters]
+  const queryParams = useMemo(
+    () => buildLedgerQuery(advancedFilters, dateBasis, fromDate, toDate),
+    [advancedFilters, dateBasis, fromDate, toDate]
   );
 
-  const totalRecords = filteredTransactions.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / MOCK_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const rows = filteredTransactions.slice((currentPage - 1) * MOCK_PAGE_SIZE, currentPage * MOCK_PAGE_SIZE);
-
-  const totals = filteredTransactions.reduce(
-    (total, item) => ({
-      gross: total.gross + Math.round(item.amount * 100),
-      organizerNet: total.organizerNet + Math.round((item.organizerNet ?? 0) * 100),
-      pleisGross: total.pleisGross + Math.round((getPleisFees(item.detail.moneySplit) ?? 0) * 100),
-    }),
-    { gross: 0, organizerNet: 0, pleisGross: 0 }
+  const { data, isFetching, isError, refetch } = useGetTransactionLedgerQuery(
+    { isAdmin: !isOrganizer, page, limit: PAGE_SIZE, ...queryParams },
+    { skip: invalidRange }
   );
+
+  // Scope options arrive with page 1; keep them while paging.
+  useEffect(() => {
+    if (data?.facets) setFacets(data.facets);
+  }, [data?.facets]);
+
+  const rows: Transaction[] = useMemo(() => (data?.rows ?? []).map(fromLedgerRow), [data?.rows]);
+  const totalRecords: number = data?.meta?.total ?? 0;
+  const totalPages: number = data?.meta?.totalPages ?? 1;
+  const stats = data?.stats ?? {};
+
   const statCards: TransactionStat[] = [
-    { key: 'count', title: 'Total transactions', value: totalRecords.toLocaleString() },
-    { key: 'gross', title: 'Total amount', value: formatEuro(totals.gross / 100) },
-    { key: 'organizerNet', title: 'Organizer net', value: formatEuro(totals.organizerNet / 100) },
-    ...(!isOrganizer ? [{ key: 'pleisGross', title: 'Pleis gross', value: formatEuro(totals.pleisGross / 100) }] : []),
+    { key: 'count', title: 'Total transactions', value: Number(stats.count ?? 0).toLocaleString() },
+    { key: 'gross', title: 'Total amount', value: formatEuro(stats.gross ?? 0) },
+    { key: 'organizerNet', title: 'Organizer net', value: formatEuro(stats.organizerNet ?? 0) },
+    ...(!isOrganizer ? [{ key: 'pleisGross', title: 'Pleis gross', value: formatEuro(stats.pleisGross ?? 0) }] : []),
   ];
+
+  const organizationOptions = useMemo(
+    () => (facets?.organizations ?? []).map(({ value, label }) => ({ value, label })),
+    [facets]
+  );
 
   const resetPage = () => setPage(1);
 
-  const handleExport = () => {
-    const headings = [
-      'Transaction ID',
-      'Buyer',
-      'Organization',
-      'Module',
-      'Status',
-      'Description',
-      'Gross',
-      'Organizer net',
-      ...(!isOrganizer ? ['Pleis fees', 'Pleis net'] : []),
-      'Payment method',
-      'Settlement',
-      'Fiscalization',
-      'Captured',
-    ];
-    const records = filteredTransactions.map((item) => [
-      item.transactionId,
-      item.user?.name ?? 'Guest',
-      item.organization,
-      item.category,
-      item.status,
-      item.description ?? item.subtype,
-      item.amount,
-      item.organizerNet,
-      ...(!isOrganizer ? [getPleisFees(item.detail.moneySplit), item.pleisNet] : []),
-      item.paymentMethod,
-      item.settlementStatus,
-      item.fiscalizationStatus,
-      item.capturedAt,
-    ]);
-    const csv = [headings, ...records].map((record) => record.map(csvCell).join(',')).join('\r\n');
-    downloadFile(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'pleis-transactions-demo.csv');
+  const authedFetch = (path: string) => {
+    const base = (CurrentUrl || '').replace(/\/+$/, '');
+    return fetch(`${base}/${path.replace(/^\/+/, '')}`, { headers: { Authorization: `Bearer ${user?.token}` } });
   };
 
-  const handleOpenDocument = (document: TransactionDocument, mode: 'view' | 'download') => {
-    const content = ['Sample transaction document', document.label, document.number].filter(Boolean).join('\n');
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    if (mode === 'download') {
-      downloadFile(blob, `${document.number || document.label}.txt`);
+  const handleExport = async () => {
+    try {
+      setIsExporting(true);
+      const params = new URLSearchParams(queryParams as Record<string, string>);
+      const response = await authedFetch(`${API_ROUTES.TRANSACTION_LEDGER_EXPORT(!isOrganizer)}?${params.toString()}`);
+      if (!response.ok) throw new Error('export_failed');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `pleis-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+      showSuccess('CSV exported');
+    } catch {
+      showError('Could not export the transactions');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // View / Download a payment confirmation or invoice PDF. The document
+  // endpoints need the Bearer token, so the PDF is fetched and opened as a blob.
+  const handleOpenDocument = async (document: TransactionDocument, mode: 'view' | 'download') => {
+    const prefix = isOrganizer ? 'organizer' : 'admin';
+    const path = document.id
+      ? `${prefix}/fiscal-documents/invoices/${encodeURIComponent(document.id)}`
+      : document.number
+        ? `${prefix}/fiscal-documents/confirmations/${encodeURIComponent(document.number)}?format=download`
+        : null;
+    if (!path) {
+      showError(`${document.label} is not available yet`);
       return;
     }
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    // Opened before the await so the browser does not block it as a pop-up.
+    const tab = mode === 'view' ? window.open('', '_blank') : null;
+    try {
+      const response = await authedFetch(path);
+      const type = response.headers.get('content-type') || '';
+      if (!response.ok || !type.includes('pdf')) throw new Error('not_pdf');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      if (tab) {
+        tab.location.href = url;
+      } else {
+        const link = window.document.createElement('a');
+        link.href = url;
+        link.download = `${document.number || document.label}.pdf`;
+        window.document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+      setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+    } catch {
+      tab?.close();
+      showError(`Could not open ${document.label}`);
+    }
   };
 
   const handleView = (item: Transaction) => {
@@ -152,6 +185,8 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
     }
   };
 
+  const handleRequestRefund = (item: Transaction) => setTransactionToRefund(item);
+
   const handleRequestExclude = (item: Transaction) => {
     setTransactionToExclude(item);
     excludeModal.onTrue();
@@ -162,26 +197,15 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
     setTransactionToExclude(null);
   };
 
-  const handleConfirmExclude = (item: Transaction, reason: string) => {
-    const excludedAt = new Date().toISOString();
-    setTransactions((previous) =>
-      previous.map((transaction) =>
-        transaction.id === item.id
-          ? {
-              ...transaction,
-              dates: { ...transaction.dates, excluded_at: excludedAt, updated_at: excludedAt },
-              settlementStatus: 'EXCLUDED',
-              settlementNote: reason,
-              detail: {
-                ...transaction.detail,
-                settlement: { ...transaction.detail.settlement, status: 'EXCLUDED', eligibility: reason },
-              },
-            }
-          : transaction
-      )
-    );
-    showSuccess(`Transaction ${item.transactionId} excluded from the demo payout`);
-    handleCloseExclude();
+  const handleConfirmExclude = async (item: Transaction, reason: string) => {
+    try {
+      await excludeLedgerEntry({ entryId: item.ledgerEntryId || item.id, reason }).unwrap();
+      showSuccess(`Transaction ${item.transactionId} excluded from payout · ${reason}`);
+      handleCloseExclude();
+      refetch();
+    } catch (error: unknown) {
+      showError((error as { data?: { message?: string } })?.data?.message || 'Could not exclude the transaction');
+    }
   };
 
   return (
@@ -202,11 +226,11 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
           <Button
             variant="default"
             className="bg-primary flex items-center gap-2 text-white"
-            disabled={invalidRange || !totalRecords}
+            disabled={invalidRange || !totalRecords || isExporting}
             onClick={handleExport}
           >
             <Download className="h-4 w-4" />
-            Export to CSV
+            {isExporting ? 'Exporting…' : 'Export to CSV'}
           </Button>
         </div>
       </div>
@@ -217,10 +241,19 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
         ))}
       </div>
 
+      {isError && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          Could not load the transactions.{' '}
+          <button type="button" className="underline" onClick={() => refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+
       <TransactionHistoryTable
         data={rows}
         isOrganizer={isOrganizer}
-        currentPage={currentPage}
+        currentPage={Math.min(page, totalPages)}
         totalPages={totalPages}
         totalRecords={totalRecords}
         shownCount={rows.length}
@@ -228,6 +261,8 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
         onView={handleView}
         onDownloadDocuments={handleDownloadDocuments}
         onExclude={handleRequestExclude}
+        onRefund={handleRequestRefund}
+        onChargeback={setTransactionToChargeback}
         dateBasis={dateBasis}
         onDateBasisChange={(value: string) => {
           setDateBasis(value);
@@ -240,6 +275,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
           resetPage();
         }}
         advancedFilters={advancedFilters}
+        organizationOptions={organizationOptions}
         onApplyAdvancedFilters={(values: FilterValues) => {
           setAdvancedFilters(values);
           resetPage();
@@ -267,6 +303,22 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
           onConfirm={handleConfirmExclude}
         />
       )}
+      <RefundTransactionModal
+        open={Boolean(transactionToRefund)}
+        transaction={transactionToRefund}
+        isOrganizer={isOrganizer}
+        onClose={() => setTransactionToRefund(null)}
+        onDone={() => refetch()}
+      />
+      {!isOrganizer && (
+        <ChargebackTransactionModal
+          open={Boolean(transactionToChargeback)}
+          transaction={transactionToChargeback}
+          onClose={() => setTransactionToChargeback(null)}
+          onDone={() => refetch()}
+        />
+      )}
+      {isFetching && <span className="sr-only">Loading transactions</span>}
     </div>
   );
 };

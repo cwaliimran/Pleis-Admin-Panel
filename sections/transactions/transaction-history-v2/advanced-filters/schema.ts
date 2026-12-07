@@ -97,9 +97,13 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
           { value: 'reservation_purchase', label: 'reservation_purchase' },
           { value: 'reservation_refund', label: 'reservation_refund' },
           { value: 'ordering_purchase', label: 'ordering_purchase' },
+          { value: 'reservation_commission', label: 'reservation_commission' },
+          { value: 'reservation_cancel_penalty', label: 'reservation_cancel_penalty' },
           { value: 'ordering_refund', label: 'ordering_refund' },
           { value: 'loyalty_reward_redemption', label: 'loyalty_reward_redemption' },
           { value: 'subscription_payment', label: 'subscription_payment' },
+          { value: 'subscription_refund', label: 'subscription_refund' },
+          { value: 'balance_carry', label: 'balance_carry' },
         ],
       },
       {
@@ -311,9 +315,9 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         label: 'Exclusion reason',
         type: 'pill',
         options: [
-          { value: 'REFUNDED', label: 'REFUNDED' },
           { value: 'CHARGEBACK', label: 'CHARGEBACK' },
           { value: 'VOUCHER_FUNDED', label: 'VOUCHER_FUNDED' },
+          { value: 'CARRY_INVOICED', label: 'CARRY_INVOICED' },
           { value: 'manual', label: 'Manual' },
         ],
       },
@@ -345,10 +349,10 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         label: 'Document status',
         type: 'pill',
         options: [
-          { value: 'NOT_GENERATED', label: 'NOT_GENERATED' },
+          { value: 'NONE', label: 'NONE' },
+          { value: 'PENDING', label: 'PENDING' },
           { value: 'GENERATED', label: 'GENERATED' },
-          { value: 'GENERATION_FAILED', label: 'GENERATION_FAILED' },
-          { value: 'CANCELLED', label: 'CANCELLED' },
+          { value: 'FAILED', label: 'FAILED' },
         ],
       },
       {
@@ -373,6 +377,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
           { value: 'subscription', label: 'subscription' },
           { value: 'commission', label: 'commission' },
           { value: 'refund_storno', label: 'refund_storno' },
+          { value: 'cancel_fee', label: 'cancel_fee', superAdminOnly: true },
         ],
       },
       {

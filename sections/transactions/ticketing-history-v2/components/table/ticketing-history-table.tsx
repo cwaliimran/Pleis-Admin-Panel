@@ -10,6 +10,7 @@ import { useTableSort } from '@/hooks/useTableSort';
 import { FC } from 'react';
 import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, TicketFiltersPanel } from '../../advanced-filters';
+import type { FilterFacets } from '../../advanced-filters/schema';
 import { Ticket } from '../../types/types';
 import TicketingHistoryFilters from '../filters/ticketing-history-filters';
 import TicketingHistoryPagination from '../pagination/ticketing-history-pagination';
@@ -48,6 +49,8 @@ interface TicketingHistoryTableProps {
   advancedFilters: FilterValues;
   onApplyAdvancedFilters: (values: FilterValues, search: string) => void;
   onClearAdvancedFilters: () => void;
+  isOrganizer?: boolean;
+  facets?: FilterFacets;
 }
 
 const TicketingHistoryTable: FC<TicketingHistoryTableProps> = ({
@@ -69,6 +72,8 @@ const TicketingHistoryTable: FC<TicketingHistoryTableProps> = ({
   advancedFilters,
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
+  isOrganizer,
+  facets,
 }) => {
   const { sortedData, sortConfig, handleSort } = useTableSort({ data });
   const advancedFiltersPanel = useBoolean(false);
@@ -106,6 +111,8 @@ const TicketingHistoryTable: FC<TicketingHistoryTableProps> = ({
         search={search}
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
+        isOrganizer={isOrganizer}
+        facets={facets}
       />
 
       <div className="rounded-lg border">

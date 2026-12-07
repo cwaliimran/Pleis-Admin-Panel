@@ -23,7 +23,7 @@ const SubscriptionHistoryTableRow: FC<SubscriptionHistoryTableRowProps> = ({ ite
     </TableCell>
     <TableCell className="text-left font-semibold">{formatEuro(item.amount)}</TableCell>
     <TableCell className="text-left">
-      {CARD_BRAND_CONFIG[item.cardBrand].label} •••• {item.cardLast4}
+      {CARD_BRAND_CONFIG[item.cardBrand]?.label ?? item.cardBrand} •••• {item.cardLast4}
     </TableCell>
     <TableCell className="text-left">
       <StatusCell status={item.status} />

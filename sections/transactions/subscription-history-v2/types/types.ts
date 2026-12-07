@@ -7,6 +7,8 @@ export type CardBrand = 'visa' | 'mastercard';
 export interface SubscriptionInvoice {
   number: string;
   downloadable: boolean;
+  /** Billko invoice id (invoice PDF) */
+  id?: string;
 }
 
 export interface SubscriptionTransaction {
