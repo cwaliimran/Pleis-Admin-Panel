@@ -35,6 +35,8 @@ export const REFUSAL_MESSAGES: Record<string, string> = {
   monri_payment_not_refundable: 'Monri does not show this payment as refundable (amount or status differs).',
   refund_not_allowed_for_role: 'Your role cannot start a refund.',
   refund_declined: 'Monri declined the refund. Nothing was refunded.',
+  refund_not_sent: 'Monri could not be reached. Nothing was refunded. Try again.',
+  refund_unknown: 'Monri did not answer. The refund is being checked with Monri; the transaction stays blocked until then.',
   original_not_found: 'The original payment was not found.',
   chargeback_superadmin_only: 'Only the superadmin can record a chargeback.',
   chargeback_reason_required: 'Could not record the chargeback.',

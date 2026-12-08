@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns';
+import { format, isValid, parseISO } from 'date-fns';
 
 export const formatEuro = (value: number | null | undefined): string => {
   if (value === null || value === undefined) return '—';
@@ -10,4 +10,9 @@ export const formatPercent = (value: number | null | undefined): string => {
   return `${value.toFixed(2)} %`;
 };
 
-export const formatDate = (value: string): string => format(parseISO(value), 'd MMM yyyy');
+// A declined payment has no billing period: empty / invalid dates show as a dash.
+export const formatDate = (value: string | null | undefined): string => {
+  if (!value) return '—';
+  const date = parseISO(value);
+  return isValid(date) ? format(date, 'd MMM yyyy') : '—';
+};

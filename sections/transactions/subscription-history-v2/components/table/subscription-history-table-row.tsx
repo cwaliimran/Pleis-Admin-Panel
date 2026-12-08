@@ -17,13 +17,14 @@ const SubscriptionHistoryTableRow: FC<SubscriptionHistoryTableRowProps> = ({ ite
     <TableCell className="text-left">{formatDate(item.date)}</TableCell>
     {showCompany && <TableCell className="text-left font-semibold">{item.company}</TableCell>}
     <TableCell className="max-w-md min-w-80 text-left whitespace-normal">{item.description}</TableCell>
-    <TableCell className="text-left">{TYPE_CONFIG[item.type].label}</TableCell>
+    <TableCell className="text-left">{TYPE_CONFIG[item.type]?.label ?? item.type}</TableCell>
     <TableCell className="text-left">
-      {formatDate(item.periodStart)} – {formatDate(item.periodEnd)}
+      {item.periodStart || item.periodEnd ? `${formatDate(item.periodStart)} – ${formatDate(item.periodEnd)}` : '—'}
     </TableCell>
     <TableCell className="text-left font-semibold">{formatEuro(item.amount)}</TableCell>
     <TableCell className="text-left">
-      {CARD_BRAND_CONFIG[item.cardBrand]?.label ?? item.cardBrand} •••• {item.cardLast4}
+      {CARD_BRAND_CONFIG[item.cardBrand]?.label ?? item.cardBrand}
+      {/^\d{4}$/.test(item.cardLast4 || '') ? ` •••• ${item.cardLast4}` : ''}
     </TableCell>
     <TableCell className="text-left">
       <StatusCell status={item.status} />

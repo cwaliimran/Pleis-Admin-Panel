@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateRefundMutation, useGetRefundContextQuery, usePreviewRefundMutation } from '@/store/Reducer/loyalty-transactions-api';
-import { showError, showSuccess } from '@/utils/toast';
+import { showError, showInfo, showSuccess } from '@/utils/toast';
 import { FC, ReactNode, useEffect, useMemo, useState } from 'react';
 import { CATEGORY_CONFIG } from '../../config/config';
 import { formatEuro } from '../../forms/format';
@@ -282,6 +282,8 @@ const RefundTransactionModal: FC<RefundTransactionModalProps> = ({ open, transac
       const attempt = res?.attempt;
       if (attempt?.status === 'approved') {
         showSuccess(`Refunded ${eur(a.guestGetsCents)} · ${attempt.refundNumber || ''}`.trim());
+      } else if (attempt?.status === 'unknown') {
+        showInfo(REFUSAL_MESSAGES.refund_unknown);
       } else {
         showSuccess('Refund sent to Monri.');
       }
@@ -291,6 +293,11 @@ const RefundTransactionModal: FC<RefundTransactionModalProps> = ({ open, transac
       const code = errorCode(error);
       showError(code === 'refund_declined' ? 'Monri declined the refund. Nothing was refunded.' : refusalMessage(code));
       setSending(false);
+      // Monri was never reached: nothing changed, so a click on Refund starts a new attempt.
+      if (code === 'refund_not_sent') {
+        setIdempotencyKey(newKey());
+        onDone();
+      }
       if (code === 'refund_declined') {
         onDone();
         onClose();

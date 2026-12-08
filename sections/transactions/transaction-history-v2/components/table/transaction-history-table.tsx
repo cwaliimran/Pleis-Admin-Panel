@@ -4,7 +4,7 @@ import TableHeadCustom from '@/components/table/table-head-custom';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
-import { FileArchive } from 'lucide-react';
+import { FileArchive, Loader2 } from 'lucide-react';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useTableSort } from '@/hooks/useTableSort';
@@ -69,6 +69,8 @@ interface TransactionHistoryTableProps {
   organizationOptions?: FilterOption[];
   onApplyAdvancedFilters: (values: FilterValues) => void;
   onClearAdvancedFilters: () => void;
+  /** A filter / page query is running: show the loader instead of an empty table. */
+  loading?: boolean;
 }
 
 const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
@@ -97,6 +99,7 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
   organizationOptions,
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
+  loading = false,
 }) => {
   const headLabel = isOrganizer
     ? HEAD_LABEL.filter((column) => column.id !== 'pleisNet').map((column) => (column.id === 'fees' ? { ...column, label: 'Commission' } : column))
@@ -144,24 +147,37 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
         <Table className="[&_td]:px-4 [&_td]:py-3 [&_th]:px-4">
           <TableHeadCustom headLabel={headLabel} onSort={handleSort} sortConfig={sortConfig} />
 
-          <TableBodyWrapper colSpan={headLabel.length} dataLength={sortedData?.length || 0}>
-            {sortedData?.map((item) => (
-              <TransactionHistoryTableRow
-                key={item.id}
-                item={item}
-                isOrganizer={isOrganizer}
-                onView={onView}
-                onDownloadDocuments={onDownloadDocuments}
-                selected={selectedIds.includes(rowKey(item))}
-                onToggleSelected={() => {
-                  const key = rowKey(item);
-                  onSelectedIdsChange(selectedIds.includes(key) ? selectedIds.filter((id) => id !== key) : [...selectedIds, key].slice(0, MAX_ZIP_ROWS));
-                }}
-                onExclude={onExclude}
-                onRefund={onRefund}
-                onChargeback={onChargeback}
-              />
-            ))}
+          <TableBodyWrapper colSpan={headLabel.length} dataLength={loading ? 1 : sortedData?.length || 0}>
+            {loading ? (
+              <tr>
+                <td colSpan={headLabel.length} className="h-[40vh] border-b-0 text-center align-middle">
+                  <div role="status" className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Loading transactions…
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              sortedData?.map((item) => (
+                <TransactionHistoryTableRow
+                  key={item.id}
+                  item={item}
+                  isOrganizer={isOrganizer}
+                  onView={onView}
+                  onDownloadDocuments={onDownloadDocuments}
+                  selected={selectedIds.includes(rowKey(item))}
+                  onToggleSelected={() => {
+                    const key = rowKey(item);
+                    onSelectedIdsChange(
+                      selectedIds.includes(key) ? selectedIds.filter((id) => id !== key) : [...selectedIds, key].slice(0, MAX_ZIP_ROWS)
+                    );
+                  }}
+                  onExclude={onExclude}
+                  onRefund={onRefund}
+                  onChargeback={onChargeback}
+                />
+              ))
+            )}
           </TableBodyWrapper>
         </Table>
       </div>

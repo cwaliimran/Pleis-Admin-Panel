@@ -142,14 +142,20 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
   const handleExport = async () => {
     try {
       setIsExporting(true);
-      const params = new URLSearchParams(queryParams as Record<string, string>);
+      // The CSV states the period as picked here, in this browser's time zone.
+      const params = new URLSearchParams({
+        ...(queryParams as Record<string, string>),
+        tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
       const response = await authedFetch(`${API_ROUTES.TRANSACTION_LEDGER_EXPORT(!isOrganizer)}?${params.toString()}`);
       if (!response.ok) throw new Error('export_failed');
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `pleis-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+      // Named after the selected period, e.g. pleis-transactions_2026-11-01_0000_to_2026-12-02_0000.csv
+      const part = (value: string) => value.replace('T', '_').replace(':', '');
+      link.download = `pleis-transactions_${fromDate ? part(fromDate) : 'start'}_to_${part(toDate || toLocalInput(new Date()))}.csv`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -199,6 +205,12 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
       showError(`Could not open ${document.label}`);
     }
   };
+
+  // The dialog follows the list: after a refund / exclusion the refetched row replaces the clicked copy.
+  const liveSelectedTransaction = useMemo(
+    () => (selectedTransaction ? (rows.find((row) => row.id === selectedTransaction.id) ?? selectedTransaction) : null),
+    [rows, selectedTransaction]
+  );
 
   const handleView = (item: Transaction) => {
     setShowDocuments(false);
@@ -290,6 +302,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
       )}
 
       <TransactionHistoryTable
+        loading={isFetching}
         data={rows}
         isOrganizer={isOrganizer}
         currentPage={Math.min(page, totalPages)}
@@ -332,7 +345,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
       <TransactionDetailModal
         open={detailModal.value}
         onClose={handleCloseDetail}
-        transaction={selectedTransaction}
+        transaction={liveSelectedTransaction}
         isOrganizer={isOrganizer}
         showDocuments={showDocuments}
         onOpenDocument={handleOpenDocument}
