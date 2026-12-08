@@ -3,6 +3,7 @@
 import BillkoKeyWarning from '@/app/common/billko-key-warning';
 import SidebarToggleButton from '@/app/common/siebarToggleButton';
 import { OrganizerGuard } from '@/components/guards';
+import ModuleGuard from '@/components/guards/ModuleGuard';
 import PartnerLegalGate from '@/components/legal/PartnerLegalGate';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import React, { FC } from 'react';
@@ -30,7 +31,10 @@ const DashboardLayout: FC<DashboardLayoutProps> = ({ left, right, children }) =>
             {/* `min-w-0` lets this shrink below its content's intrinsic width.
                 Without it a wide table widens the whole page instead of
                 scrolling inside its own container. */}
-            <main className="min-w-0 flex-1 bg-[#f8f6f7] px-2 md:px-5 dark:bg-black">{children}</main>
+            <main className="min-w-0 flex-1 bg-[#f8f6f7] px-2 md:px-5 dark:bg-black">
+              {/* #18: Ticketing / Reservations / Loyalty pages only when the module is in the plan */}
+              <ModuleGuard>{children}</ModuleGuard>
+            </main>
 
             <aside className="fixed top-5 right-5 md:top-10 md:right-10">{right}</aside>
           </SidebarProvider>

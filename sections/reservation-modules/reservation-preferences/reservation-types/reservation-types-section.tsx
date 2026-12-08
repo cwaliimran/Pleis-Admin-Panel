@@ -15,6 +15,7 @@ import { ReservationTypeModal } from './reservation-type-modal';
 import { ReservationTypesTable } from './reservation-types-table';
 import { ConditionType, ReservationType, ReservationTypePayload, ReservationTypeStatus } from './types';
 import { useReservationTypes } from './use-reservation-types';
+import { useModuleLocked } from '@/hooks/useOrganizerModules';
 
 const FILTER_TRIGGER_CLASS = 'h-10 w-full cursor-pointer bg-white shadow-none sm:w-auto sm:min-w-[180px] dark:bg-[#1a1a1a]';
 
@@ -23,6 +24,7 @@ interface ReservationTypesSectionProps {
 }
 
 export const ReservationTypesSection: React.FC<ReservationTypesSectionProps> = ({ organizationId }) => {
+  const createLocked = useModuleLocked('reservations');
   const [conditionType, setConditionType] = useState<ConditionType | 'all'>('all');
   const [status, setStatus] = useState<ReservationTypeStatus | 'all'>('all');
   const [page, setPage] = useState(1);
@@ -88,7 +90,7 @@ export const ReservationTypesSection: React.FC<ReservationTypesSectionProps> = (
           <Button
             type="button"
             onClick={handleOpenCreate}
-            disabled={isMutating || !organizationId}
+            disabled={isMutating || !organizationId || createLocked}
             className="h-10 shrink-0 cursor-pointer font-semibold disabled:cursor-not-allowed"
           >
             + Create reservation type

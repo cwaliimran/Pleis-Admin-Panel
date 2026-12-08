@@ -27,6 +27,8 @@ export interface SubscriptionView {
   contractHolder: string;
   contractNumber: string | null;
   plan: { modules: Module[]; orgs: number; contract: Contract };
+  /** Modules in force right now: ordering always, the rest when in a paid plan (#18 / #88). */
+  activeModules?: Module[];
   renewalMode: 'automatic' | 'manual';
   status: 'Active' | 'Inactive';
   billingState: 'current' | 'past_due';

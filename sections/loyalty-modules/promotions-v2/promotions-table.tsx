@@ -12,6 +12,7 @@ import PromotionsFilterSheet from './components/promotions-filter-sheet';
 import { PROMOTIONS_HEAD_LABEL } from './constants';
 import PromotionsTableRow from './promotions-table-row';
 import { Promotion, PromotionSortKey, PromotionSortOrder, PromotionType, PromotionsMeta } from './types';
+import { useModuleLocked } from '@/hooks/useOrganizerModules';
 
 interface PromotionsTableProps {
   data: Promotion[];
@@ -64,6 +65,7 @@ export const PromotionsTable: React.FC<PromotionsTableProps> = ({
   onEndDateToChange,
   onResetFilters,
 }) => {
+  const createLocked = useModuleLocked('loyalty');
   const sortConfig: SortConfig = {
     key: sortBy || null,
     direction: sortOrder || null,
@@ -91,7 +93,7 @@ export const PromotionsTable: React.FC<PromotionsTableProps> = ({
         <h3 className="ml-2 text-xl font-semibold md:ml-0">Promotions</h3>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={onCreate} className="bg-primary hover:bg-primary h-9 cursor-pointer gap-1 rounded-full px-4 text-white">
+          <Button type="button" onClick={onCreate} disabled={createLocked} className="bg-primary hover:bg-primary h-9 cursor-pointer gap-1 rounded-full px-4 text-white">
             <Plus className="h-4 w-4" />
             Create Promotion
           </Button>

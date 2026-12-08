@@ -21,6 +21,7 @@ import { useReservationCalendar } from './use-reservation-calendar';
 import { useNeedsConfirmation } from './use-needs-confirmation';
 import { useReservationList } from './use-reservation-list';
 import { WeekViewSection } from './week-view-section';
+import { useModuleLocked } from '@/hooks/useOrganizerModules';
 
 const ISO = 'yyyy-MM-dd';
 
@@ -31,6 +32,7 @@ interface ReservationViewV2Props {
 }
 
 export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType = 'super-admin' }) => {
+  const createLocked = useModuleLocked('reservations');
   const { organizationId, OrganizationDropdown } = useOrganizerOrganization({
     userType,
     storageKey: 'reservation-view-v2-organization',
@@ -280,7 +282,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
           {OrganizationDropdown}
 
-          <Button type="button" onClick={handleOpenCreate} disabled={!organizationId} className="h-10 cursor-pointer gap-1 font-semibold">
+          <Button type="button" onClick={handleOpenCreate} disabled={!organizationId || createLocked} className="h-10 cursor-pointer gap-1 font-semibold">
             <Plus className="h-4 w-4" />
             Add reservation
           </Button>

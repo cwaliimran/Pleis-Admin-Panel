@@ -14,6 +14,7 @@ import { NEW_FILTER_LABEL, RESERVATION_LIST_TABLE_HEAD, RESERVATION_STATUS_OPTIO
 import { ReservationListRow } from './reservation-list-row';
 import { SectionCard } from './section-card';
 import { ListFilters, Reservation, ReservationPagination, ReservationStatus } from './types';
+import { useModuleLocked } from '@/hooks/useOrganizerModules';
 
 export interface ActiveFilterChip {
   key: string;
@@ -127,6 +128,7 @@ export const ReservationListSection: React.FC<ReservationListSectionProps> = ({
   onEdit,
   onSetStatus,
 }) => {
+  const createLocked = useModuleLocked('reservations');
   return (
     <SectionCard
       title="Reservation list"
@@ -135,7 +137,7 @@ export const ReservationListSection: React.FC<ReservationListSectionProps> = ({
         <div className="flex shrink-0 flex-wrap items-center gap-3">
           <ListFilterMenu filters={filters} onChange={onFiltersChange} newCount={newCount} />
 
-          <Button type="button" onClick={onCreate} className="h-10 cursor-pointer gap-1 font-semibold">
+          <Button type="button" onClick={onCreate} disabled={createLocked} className="h-10 cursor-pointer gap-1 font-semibold">
             <Plus className="h-4 w-4" />
             Add reservation
           </Button>
