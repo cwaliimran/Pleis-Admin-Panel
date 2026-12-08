@@ -2,7 +2,9 @@
 
 import TableHeadCustom from '@/components/table/table-head-custom';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
+import { FileArchive } from 'lucide-react';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useTableSort } from '@/hooks/useTableSort';
@@ -16,6 +18,7 @@ import TransactionHistoryPagination from '../pagination/transaction-history-pagi
 import TransactionHistoryTableRow from './transaction-history-table-row';
 
 const HEAD_LABEL = [
+  { id: 'select', label: '', align: 'center', className: 'w-10' },
   { id: 'user', label: 'Buyer', align: 'left', sortable: true, sortKey: 'user.name', className: 'min-w-44' },
   { id: 'organization', label: 'Organization', align: 'left', sortable: true, sortKey: 'organization', className: 'min-w-40' },
   { id: 'transactionId', label: 'Transaction ID', align: 'left', className: 'min-w-36' },
@@ -33,6 +36,10 @@ const HEAD_LABEL = [
   { id: 'actions', label: '', align: 'center', className: 'min-w-24' },
 ];
 
+/** The server zips at most 50 transactions per request. */
+const MAX_ZIP_ROWS = 50;
+const rowKey = (item: Transaction) => item.ledgerEntryId || item.id;
+
 interface TransactionHistoryTableProps {
   data: Transaction[];
   /** #8: organizer view — no Pleis net column, no payout actions. */
@@ -44,6 +51,11 @@ interface TransactionHistoryTableProps {
   onPageChange: (page: number) => void;
   onView: (item: Transaction) => void;
   onDownloadDocuments: (item: Transaction) => void;
+  /** Rows picked for the bulk document download (ledger entry ids). */
+  selectedIds: string[];
+  onSelectedIdsChange: (ids: string[]) => void;
+  onDownloadZip: () => void;
+  isZipping: boolean;
   onExclude: (item: Transaction) => void;
   onRefund: (item: Transaction) => void;
   onChargeback: (item: Transaction) => void;
@@ -69,6 +81,10 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
   onPageChange,
   onView,
   onDownloadDocuments,
+  selectedIds,
+  onSelectedIdsChange,
+  onDownloadZip,
+  isZipping,
   onExclude,
   onRefund,
   onChargeback,
@@ -95,7 +111,13 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-xl font-semibold">All transactions</h3>
 
-        <HistoryFilterButton activeCount={activeAdvancedFilterCount} onClick={advancedFiltersPanel.onTrue} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" disabled={!selectedIds.length || isZipping} onClick={onDownloadZip}>
+            <FileArchive className="mr-1 h-4 w-4" />
+            {isZipping ? 'Preparing ZIP…' : `Download documents (ZIP)${selectedIds.length ? ` · ${selectedIds.length}` : ''}`}
+          </Button>
+          <HistoryFilterButton activeCount={activeAdvancedFilterCount} onClick={advancedFiltersPanel.onTrue} />
+        </div>
       </div>
 
       <div className="border-b py-4">
@@ -130,6 +152,11 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
                 isOrganizer={isOrganizer}
                 onView={onView}
                 onDownloadDocuments={onDownloadDocuments}
+                selected={selectedIds.includes(rowKey(item))}
+                onToggleSelected={() => {
+                  const key = rowKey(item);
+                  onSelectedIdsChange(selectedIds.includes(key) ? selectedIds.filter((id) => id !== key) : [...selectedIds, key].slice(0, MAX_ZIP_ROWS));
+                }}
                 onExclude={onExclude}
                 onRefund={onRefund}
                 onChargeback={onChargeback}

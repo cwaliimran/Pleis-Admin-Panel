@@ -21,3 +21,15 @@ const isFieldActive = (type: FilterFieldType, value: FilterValue): boolean => {
 };
 
 export const countActiveFilters = (values: FilterValues): number => FILTER_FIELDS.filter((field) => isFieldActive(field.type, values[field.id])).length;
+
+/** The active filters as text, for the CSV export (Filters v5 §2.6). */
+export const describeActiveFilters = (values: FilterValues): string[] =>
+  FILTER_FIELDS.filter((field) => isFieldActive(field.type, values[field.id])).map((field) => {
+    const value = values[field.id];
+    if (Array.isArray(value)) return `${field.label}: ${value.join(' or ')}`;
+    if (typeof value === 'string') return `${field.label}: ${value}`;
+    const range = value as RangeValue & DateRangeValue;
+    const from = range.min ?? range.start ?? '';
+    const to = range.max ?? range.end ?? '';
+    return `${field.label}: ${from || '…'} – ${to || '…'}`;
+  });

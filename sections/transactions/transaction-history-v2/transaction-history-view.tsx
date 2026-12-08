@@ -9,13 +9,14 @@ import { RootState } from '@/store/store';
 import { showError, showSuccess } from '@/utils/toast';
 import { CreditCard, Download } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { FilterValues, getDefaultFilterValues } from './advanced-filters';
 import ExcludeTransactionModal from './components/modals/exclude-transaction-modal';
 import RefundTransactionModal from './components/modals/refund-transaction-modal';
 import ChargebackTransactionModal from './components/modals/chargeback-transaction-modal';
 import TransactionDetailModal from './components/modals/transaction-detail-modal';
+import DocumentReconciliationPanel from './components/stats/document-reconciliation-panel';
 import TransactionStatCard from './components/stats/transaction-stat-card';
 import TransactionHistoryTable from './components/table/transaction-history-table';
 import { formatEuro } from './forms/format';
@@ -97,9 +98,45 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
 
   const resetPage = () => setPage(1);
 
-  const authedFetch = (path: string) => {
-    const base = (CurrentUrl || '').replace(/\/+$/, '');
-    return fetch(`${base}/${path.replace(/^\/+/, '')}`, { headers: { Authorization: `Bearer ${user?.token}` } });
+  const authedFetch = useCallback(
+    (path: string, init: RequestInit = {}) => {
+      const base = (CurrentUrl || '').replace(/\/+$/, '');
+      return fetch(`${base}/${path.replace(/^\/+/, '')}`, {
+        ...init,
+        headers: { ...(init.headers || {}), Authorization: `Bearer ${user?.token}` },
+      });
+    },
+    [user?.token]
+  );
+
+  // Bulk download of the documents of the selected rows as a ZIP (P14 #6).
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [isZipping, setIsZipping] = useState(false);
+  const handleDownloadZip = async () => {
+    if (!selectedIds.length) return;
+    try {
+      setIsZipping(true);
+      const response = await authedFetch(`${isOrganizer ? 'organizer' : 'admin'}/fiscal-documents/zip`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entryIds: selectedIds, filters: queryParams }),
+      });
+      if (!response.ok) throw new Error('zip_failed');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `pleis-documents-${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => window.URL.revokeObjectURL(url), 60_000);
+      showSuccess(`Documents of ${selectedIds.length} transaction${selectedIds.length === 1 ? '' : 's'} downloaded`);
+    } catch {
+      showError('Could not download the documents');
+    } finally {
+      setIsZipping(false);
+    }
   };
 
   const handleExport = async () => {
@@ -241,6 +278,8 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
         ))}
       </div>
 
+      {!isOrganizer && <DocumentReconciliationPanel apiFetch={authedFetch} />}
+
       {isError && (
         <p role="alert" className="text-destructive mt-4 text-sm">
           Could not load the transactions.{' '}
@@ -260,6 +299,10 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
         onPageChange={setPage}
         onView={handleView}
         onDownloadDocuments={handleDownloadDocuments}
+        selectedIds={selectedIds}
+        onSelectedIdsChange={setSelectedIds}
+        onDownloadZip={handleDownloadZip}
+        isZipping={isZipping}
         onExclude={handleRequestExclude}
         onRefund={handleRequestRefund}
         onChargeback={setTransactionToChargeback}
@@ -293,6 +336,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
         isOrganizer={isOrganizer}
         showDocuments={showDocuments}
         onOpenDocument={handleOpenDocument}
+        apiFetch={authedFetch}
       />
 
       {!isOrganizer && (

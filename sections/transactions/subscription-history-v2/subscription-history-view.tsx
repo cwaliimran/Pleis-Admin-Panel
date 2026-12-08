@@ -4,7 +4,7 @@ import { useTableSort } from '@/hooks/useTableSort';
 import { useGetModuleHistoryQuery } from '@/store/Reducer/loyalty-transactions-api';
 import { showSuccess } from '@/utils/toast';
 import { useMemo, useState } from 'react';
-import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
+import { describeActiveFilters, FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
 import { matchesQuickFilters, matchesSearch, QuickFilter } from './components/filters/filters';
 import SubscriptionHistoryTable from './components/table/subscription-history-table';
 import { CARD_BRAND_CONFIG, STATUS_CONFIG, TYPE_CONFIG } from './config/config';
@@ -14,7 +14,7 @@ const CSV_HEADERS = ['Date', 'Company', 'Description', 'Type', 'Period start', '
 
 const toCsvCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
 
-const downloadCsv = (rows: SubscriptionTransaction[]) => {
+const downloadCsv = (rows: SubscriptionTransaction[], filters: string[] = []) => {
   const lines = rows.map((row) =>
     [
       row.date,
@@ -31,7 +31,9 @@ const downloadCsv = (rows: SubscriptionTransaction[]) => {
       .map(toCsvCell)
       .join(','),
   );
-  const blob = new Blob([[CSV_HEADERS.map(toCsvCell).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+  // Filters v5 §2.6: the export records the filters it was made with.
+  const filterLine = toCsvCell(`Filters: ${filters.length ? filters.join('; ') : 'none'}`);
+  const blob = new Blob([[filterLine, CSV_HEADERS.map(toCsvCell).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -101,7 +103,11 @@ const SubscriptionHistoryView = ({ isOrganizer = false }: SubscriptionHistoryVie
   };
 
   const handleExport = () => {
-    downloadCsv(sortedData);
+    downloadCsv(sortedData, [
+      ...(search ? [`Search: ${search}`] : []),
+      ...(quickFilters.length ? [`Presets: ${quickFilters.join(', ')}`] : []),
+      ...describeActiveFilters(advancedFilters),
+    ]);
     showSuccess(`Exported ${sortedData.length} subscription transactions to CSV`);
   };
 

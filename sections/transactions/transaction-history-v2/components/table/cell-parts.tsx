@@ -26,6 +26,20 @@ export const SettlementCell: FC<{ status: SettlementStatus; note?: string }> = (
 export const FiscalizationCell: FC<{ status: FiscalizationStatus }> = ({ status }) =>
   status ? <CustomBadge variant={FISCALIZATION_VARIANTS[status]}>{status}</CustomBadge> : <span className="text-muted-foreground">—</span>;
 
+/** Logging Schema v17 document_status: which documents exist, which are missing or failed (P14 #6). */
+const DOCUMENT_STATUS_TEXT: Record<string, { label: string; className: string }> = {
+  GENERATED: { label: 'Generated', className: 'text-emerald-600 dark:text-emerald-400' },
+  PENDING: { label: 'Pending', className: 'text-amber-600 dark:text-amber-400' },
+  FAILED: { label: 'Failed', className: 'text-red-600 dark:text-red-400' },
+  NONE: { label: 'None (off-app)', className: 'text-gray-400' },
+};
+
+export const DocumentStatusLine: FC<{ status?: string | null }> = ({ status }) => {
+  const config = status ? DOCUMENT_STATUS_TEXT[status] : undefined;
+  if (!config) return null;
+  return <p className={`mt-1 text-[11px] font-medium ${config.className}`}>{config.label}</p>;
+};
+
 export const DocumentBadges: FC<{ documents: DocumentCode[] }> = ({ documents }) => {
   if (!documents.length) return <span className="text-gray-400">—</span>;
   return (

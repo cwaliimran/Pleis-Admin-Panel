@@ -7,7 +7,8 @@ import { CATEGORY_CONFIG } from '../../config/config';
 import { formatEuro, formatPercent, formatSignedEuro } from '../../forms/format';
 import { Transaction, TransactionDocument } from '../../types/types';
 import { FiscalizationCell, SettlementCell } from '../table/cell-parts';
-import { DetailSection, DocumentCard, InfoLine, PaymentAttemptRow } from '../table/detail-parts';
+import { DetailSection, InfoLine, PaymentAttemptRow } from '../table/detail-parts';
+import TransactionDocuments from '../table/transaction-documents';
 
 interface TransactionDetailModalProps {
   open: boolean;
@@ -16,9 +17,11 @@ interface TransactionDetailModalProps {
   isOrganizer: boolean;
   showDocuments: boolean;
   onOpenDocument: (document: TransactionDocument, mode: 'view' | 'download') => void;
+  /** Authenticated fetch against the API base (documents list, resend). */
+  apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
-const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose, transaction, isOrganizer, showDocuments, onOpenDocument }) => {
+const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose, transaction, isOrganizer, showDocuments, onOpenDocument, apiFetch }) => {
   const documentsRef = useRef<HTMLDivElement>(null);
   if (!transaction) return null;
 
@@ -138,18 +141,15 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
           <DetailSection title="Fiscalization and documents">
             <InfoLine label="Fiscalization" value={<FiscalizationCell status={fiscalization.status} />} />
             <InfoLine label="Document status" value={fiscalization.documentStatus} />
-            {fiscalization.documents.length > 0 && (
-              <div ref={documentsRef} tabIndex={-1} role="group" aria-label="Transaction documents" className="mt-3 space-y-2">
-                {fiscalization.documents.map((document, idx) => (
-                  <DocumentCard
-                    key={`${document.code}-${idx}`}
-                    document={document}
-                    onView={() => onOpenDocument(document, 'view')}
-                    onDownload={() => onOpenDocument(document, 'download')}
-                  />
-                ))}
-              </div>
-            )}
+            <div ref={documentsRef} tabIndex={-1} role="group" aria-label="Transaction documents">
+              <TransactionDocuments
+                entryId={transaction.ledgerEntryId || transaction.id}
+                prefix={isOrganizer ? 'organizer' : 'admin'}
+                apiFetch={apiFetch}
+                onOpenDocument={onOpenDocument}
+                fallback={fiscalization.documents}
+              />
+            </div>
           </DetailSection>
 
           {transaction.status !== 'failed' && (

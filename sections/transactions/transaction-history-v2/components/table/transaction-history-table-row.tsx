@@ -5,7 +5,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { TableCell, TableRow } from '@/components/ui/table';
 import { Ban, Download, Eye, Landmark, MoreVertical, RotateCcw } from 'lucide-react';
 import { FC } from 'react';
-import { CategoryTypeCell, DocumentBadges, FiscalizationCell, SettlementCell } from './cell-parts';
+import { Checkbox } from '@/components/ui/checkbox';
+import { CategoryTypeCell, DocumentBadges, DocumentStatusLine, FiscalizationCell, SettlementCell } from './cell-parts';
 import { formatEuro, formatPercent, getPleisFees } from '../../forms/format';
 import { Transaction } from '../../types/types';
 
@@ -13,6 +14,8 @@ interface TransactionHistoryTableRowProps {
   item: Transaction;
   onView: (item: Transaction) => void;
   onDownloadDocuments: (item: Transaction) => void;
+  selected: boolean;
+  onToggleSelected: () => void;
   onExclude: (item: Transaction) => void;
   onRefund: (item: Transaction) => void;
   onChargeback: (item: Transaction) => void;
@@ -37,12 +40,25 @@ const canRefund = (item: Transaction, isOrganizer: boolean): boolean => {
   return true;
 };
 
-const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({ item, onView, onDownloadDocuments, onExclude, onRefund, onChargeback, isOrganizer = false }) => {
+const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({
+  item,
+  onView,
+  onDownloadDocuments,
+  selected,
+  onToggleSelected,
+  onExclude,
+  onRefund,
+  onChargeback,
+  isOrganizer = false,
+}) => {
   const { moneySplit, fiscalization } = item.detail;
   const refundable = canRefund(item, isOrganizer);
 
   return (
-    <TableRow className="hover:bg-muted/50">
+    <TableRow className="hover:bg-muted/50" data-state={selected ? 'selected' : undefined}>
+      <TableCell className="w-10 text-center">
+        <Checkbox checked={selected} onCheckedChange={onToggleSelected} aria-label={`Select transaction ${item.transactionId}`} />
+      </TableCell>
       <TableCell className="max-w-52 [overflow-wrap:anywhere] whitespace-normal">
         <span className="font-medium">{item.user?.name || 'Guest'}</span>
       </TableCell>
@@ -110,6 +126,7 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({ item,
 
       <TableCell className="max-w-44 whitespace-normal">
         <DocumentBadges documents={item.documents} />
+        <DocumentStatusLine status={item.documentStatus} />
       </TableCell>
 
       <TableCell className="tabular-nums">{item.capturedAt || '—'}</TableCell>
