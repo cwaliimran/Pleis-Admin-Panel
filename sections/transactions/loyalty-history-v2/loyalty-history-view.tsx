@@ -2,40 +2,52 @@
 
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
-import { showSuccess } from '@/utils/toast';
+import { API_ROUTES } from '@/store/apiRoutes';
+import { useGetModuleHistoryFacetsQuery, useGetModuleHistoryQuery } from '@/store/Reducer/loyalty-transactions-api';
+import { RootState } from '@/store/store';
 import { Download } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
+import { useSelector } from 'react-redux';
+import { buildModuleQuery, defaultFromInput, downloadModuleCsv } from '../module-history-shared';
+import { FilterValues, getDefaultFilterValues } from './advanced-filters';
+import type { FilterFacets } from './advanced-filters/schema';
 import LoyaltyDetailModal from './components/modals/loyalty-detail-modal';
 import LoyaltyHistoryTable from './components/table/loyalty-history-table';
-import { matchesDateRange, matchesSearch } from './components/filters/filters';
-import { ALL_MOCK_LOYALTY_ENTRIES, MOCK_ORGANIZER_COMPANY, MOCK_PAGE_SIZE } from './data/mock-data';
 import { LoyaltyEntry } from './types/types';
 
+const PAGE_SIZE = 20;
+
 const LoyaltyHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean }) => {
+  const { user } = useSelector((state: RootState) => state.userSlice);
   const [page, setPage] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<LoyaltyEntry | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
+  // Default: the last 30 days up to now.
   const [dateBasis, setDateBasis] = useState('created_at');
-  const [fromDate, setFromDate] = useState('2026-04-01T00:00');
-  const [toDate, setToDate] = useState('2026-09-01T00:00');
+  const [fromDate, setFromDate] = useState(defaultFromInput);
+  const [toDate, setToDate] = useState('');
   const [search, setSearch] = useState('');
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
+  const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
 
   const detailModal = useBoolean();
 
-  const filteredData = useMemo(
-    () =>
-      ALL_MOCK_LOYALTY_ENTRIES.filter((entry) => !isOrganizer || entry.company === MOCK_ORGANIZER_COMPANY)
-        .filter((entry) => matchesDateRange(entry, dateBasis, fromDate, toDate))
-        .filter((entry) => matchesSearch(entry, search))
-        .filter((entry) => matchesAdvancedFilters(entry, advancedFilters)),
-    [isOrganizer, dateBasis, fromDate, toDate, search, advancedFilters]
+  const queryParams = useMemo(
+    () => buildModuleQuery({ dateBasis, fromDate, toDate, search, filters: advancedFilters }),
+    [dateBasis, fromDate, toDate, search, advancedFilters]
   );
 
-  const totalPages = Math.max(1, Math.ceil(filteredData.length / MOCK_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const data = filteredData.slice((currentPage - 1) * MOCK_PAGE_SIZE, currentPage * MOCK_PAGE_SIZE);
+  const { data, isFetching, isError, refetch } = useGetModuleHistoryQuery(
+    { isAdmin: !isOrganizer, module: 'loyalty', page, limit: PAGE_SIZE, ...queryParams },
+    { skip: invalidRange }
+  );
+
+  // Company and organization options of the scope, loaded once per page.
+  const { data: facets } = useGetModuleHistoryFacetsQuery({ isAdmin: !isOrganizer, module: 'loyalty' }) as { data?: FilterFacets };
+
+  const rows: LoyaltyEntry[] = data?.rows ?? [];
+  const totalPages: number = data?.meta?.totalPages ?? 1;
 
   const handleDateBasisChange = (value: string) => {
     setDateBasis(value);
@@ -70,6 +82,12 @@ const LoyaltyHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean }) 
     setSelectedEntry(null);
   };
 
+  const handleExport = async () => {
+    setIsExporting(true);
+    await downloadModuleCsv(user?.token, API_ROUTES.MODULE_HISTORY_EXPORT(!isOrganizer, 'loyalty'), queryParams, 'pleis-loyalty');
+    setIsExporting(false);
+  };
+
   return (
     <div>
       <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
@@ -77,17 +95,32 @@ const LoyaltyHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean }) 
           <h1 className="text-2xl font-bold">Loyalty</h1>
         </div>
 
-        <Button variant="default" className="flex items-center gap-2" onClick={() => showSuccess('Exporting loyalty history to CSV')}>
+        <Button
+          variant="default"
+          className="flex items-center gap-2"
+          disabled={invalidRange || !data?.meta?.total || isExporting}
+          onClick={handleExport}
+        >
           <Download className="h-4 w-4" />
-          Export to CSV
+          {isExporting ? 'Exporting…' : 'Export to CSV'}
         </Button>
       </div>
 
+      {isError && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          Could not load the loyalty history.{' '}
+          <button type="button" className="underline" onClick={() => refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+
       <LoyaltyHistoryTable
-        data={data}
-        currentPage={currentPage}
+        data={rows}
+        loading={isFetching}
+        currentPage={Math.min(page, totalPages)}
         totalPages={totalPages}
-        shownCount={data.length}
+        shownCount={rows.length}
         onPageChange={setPage}
         onView={handleView}
         dateBasis={dateBasis}
@@ -99,6 +132,8 @@ const LoyaltyHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean }) 
         advancedFilters={advancedFilters}
         onApplyAdvancedFilters={handleApplyAdvancedFilters}
         onClearAdvancedFilters={handleClearAdvancedFilters}
+        isOrganizer={isOrganizer}
+        facets={facets}
       />
 
       <LoyaltyDetailModal open={detailModal.value} onClose={handleCloseDetail} entry={selectedEntry} />

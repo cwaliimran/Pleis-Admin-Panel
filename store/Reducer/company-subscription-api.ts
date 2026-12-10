@@ -38,6 +38,8 @@ export interface SubscriptionView {
   currentPeriodStart: string | null;
   nextDueAt: string | null;
   price: {
+    /** The plan's modules with a monthly fee (ticketing excluded). */
+    modules?: Module[];
     base: number;
     bundlePct: number;
     afterBundle: number;
@@ -73,6 +75,12 @@ export interface SubscriptionView {
   pendingUpgrade: { plan: { modules: Module[]; orgs: number }; dueNow: number; monthsLeft: number } | null;
   due: { kind: 'none' | 'first' | 'renewal' | 'upgrade'; amount: number; lines: { label: string; amount: number }[] };
   editable: string[];
+  /** Platform tiers stated on the organizer screen. */
+  tiers?: { multiOrg: number[]; bundle: Record<string, number>; termDiscount: number };
+  /** Set when the subscription is Inactive; unpaid = the grace period ran out (§8). */
+  ended?: { at: string | null; unpaid: boolean } | null;
+  cardLabel?: string | null;
+  automaticAvailable?: boolean;
 }
 
 export interface SubscriptionChange {
@@ -96,7 +104,9 @@ export interface ChangePreview {
   setupFeeDue: number;
   whenCharged: 'first_payment' | 'now' | 'next_due';
   nextDueAt: string | null;
-  quote: { monthsLeft: number; dueNow: number; upCharge: number; chargeNow: boolean };
+  quote: { monthsLeft: number; dueNow: number; upCharge: number; chargeNow: boolean; setupFee: number; added: Module[] };
+  /** The plan on screen, priced like SubscriptionView['price']. */
+  price: SubscriptionView['price'];
 }
 
 const data = (res: { data?: unknown }) => res?.data;

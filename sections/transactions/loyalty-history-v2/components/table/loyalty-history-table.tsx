@@ -9,6 +9,7 @@ import { useTableSort } from '@/hooks/useTableSort';
 import { FC } from 'react';
 import HistoryFilterButton from '../../../history-filter-button';
 import { countActiveFilters, FilterValues, LoyaltyFiltersPanel } from '../../advanced-filters';
+import type { FilterFacets } from '../../advanced-filters/schema';
 import { LoyaltyEntry } from '../../types/types';
 import LoyaltyHistoryFilters from '../filters/loyalty-history-filters';
 import LoyaltyHistoryPagination from '../pagination/loyalty-history-pagination';
@@ -44,6 +45,8 @@ interface LoyaltyHistoryTableProps {
   advancedFilters: FilterValues;
   onApplyAdvancedFilters: (values: FilterValues, search: string) => void;
   onClearAdvancedFilters: () => void;
+  isOrganizer?: boolean;
+  facets?: FilterFacets;
 }
 
 const LoyaltyHistoryTable: FC<LoyaltyHistoryTableProps> = ({
@@ -63,6 +66,8 @@ const LoyaltyHistoryTable: FC<LoyaltyHistoryTableProps> = ({
   advancedFilters,
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
+  isOrganizer = false,
+  facets,
 }) => {
   const { sortedData, sortConfig, handleSort } = useTableSort({ data });
   const advancedFiltersPanel = useBoolean(false);
@@ -87,6 +92,8 @@ const LoyaltyHistoryTable: FC<LoyaltyHistoryTableProps> = ({
         search={search}
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
+        isOrganizer={isOrganizer}
+        facets={facets}
       />
 
       <div className="rounded-lg border">

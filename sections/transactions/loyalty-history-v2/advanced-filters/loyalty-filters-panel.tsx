@@ -6,24 +6,16 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { showSuccess } from '@/utils/toast';
 import { Star } from 'lucide-react';
-import { FC, useEffect, useState } from 'react';
+import { FC, useEffect, useMemo, useState } from 'react';
 import { FILTER_ACTIVE_SOFT } from '../config/theme';
 import { defaultValueForType, getDefaultFilterValues } from './default-values';
 import FilterSection, { SectionShell } from './filter-section';
 import { DEFAULT_SAVED_VIEWS } from './saved-views';
-import {
-  FILTER_SECTIONS,
-  getFieldById,
-  isSectionDisabled,
-  PRIMARY_FIELD_COUNT,
-  SEARCH_PLACEHOLDER,
-  TOTAL_FIELD_COUNT,
-} from './schema';
+import { FILTER_SECTIONS, FilterFacets, getFieldById, getScopedSections, isSectionDisabled, SEARCH_PLACEHOLDER } from './schema';
 import { FilterValues, SavedFilterView } from './types';
 
 const SEARCH_SECTION_ID = 'search';
 const ALL_SECTION_IDS = [SEARCH_SECTION_ID, ...FILTER_SECTIONS.map((section) => section.id)];
-const HIDDEN_FIELD_COUNT = TOTAL_FIELD_COUNT - PRIMARY_FIELD_COUNT;
 
 const CHIP_IDLE = 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-transparent dark:text-gray-200 dark:hover:bg-gray-800';
 
@@ -34,15 +26,18 @@ interface LoyaltyFiltersPanelProps {
   search: string;
   onApply: (values: FilterValues, search: string) => void;
   onClear: () => void;
+  isOrganizer?: boolean;
+  /** Company and organization options of the caller's scope (API facets). */
+  facets?: FilterFacets;
 }
 
-const LoyaltyFiltersPanel: FC<LoyaltyFiltersPanelProps> = ({ open, onOpenChange, values, search, onApply, onClear }) => {
+const LoyaltyFiltersPanel: FC<LoyaltyFiltersPanelProps> = ({ open, onOpenChange, values, search, onApply, onClear, isOrganizer = false, facets }) => {
   const [draft, setDraft] = useState<FilterValues>(values);
   const [draftSearch, setDraftSearch] = useState(search);
   const [openSectionIds, setOpenSectionIds] = useState<string[]>(ALL_SECTION_IDS);
-  const [showAll, setShowAll] = useState(false);
   const [savedViews, setSavedViews] = useState<SavedFilterView[]>(DEFAULT_SAVED_VIEWS);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
+  const sections = useMemo(() => getScopedSections(isOrganizer, facets), [isOrganizer, facets]);
 
   useEffect(() => {
     if (open) {
@@ -122,15 +117,6 @@ const LoyaltyFiltersPanel: FC<LoyaltyFiltersPanelProps> = ({ open, onOpenChange,
         </div>
 
         <div className="flex-1 overflow-y-auto px-5">
-          <button
-            type="button"
-            onClick={() => setShowAll((prev) => !prev)}
-            aria-expanded={showAll}
-            className="text-muted-foreground hover:text-foreground w-full cursor-pointer border-b border-gray-200 py-3 text-center text-xs font-medium transition dark:border-gray-700"
-          >
-            {showAll ? 'Show fewer filters' : `Show all filters — ${HIDDEN_FIELD_COUNT} more`}
-          </button>
-
           <SectionShell label="Search" countLabel="1 of 1" open={openSectionIds.includes(SEARCH_SECTION_ID)} onToggle={() => toggleSection(SEARCH_SECTION_ID)}>
             <div>
               <Label htmlFor="loyalty-filter-search" className="mb-1.5 text-sm font-medium">
@@ -145,13 +131,12 @@ const LoyaltyFiltersPanel: FC<LoyaltyFiltersPanelProps> = ({ open, onOpenChange,
               />            </div>
           </SectionShell>
 
-          {FILTER_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <FilterSection
               key={section.id}
               section={section}
               open={openSectionIds.includes(section.id)}
               onToggle={() => toggleSection(section.id)}
-              showAll={showAll}
               disabled={isSectionDisabled(section, draft)}
               values={draft}
               onFieldChange={handleFieldChange}

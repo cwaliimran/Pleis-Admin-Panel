@@ -1,6 +1,7 @@
 'use client';
 
 import ConfirmDialog from '@/components/comfirm-dialog/confirm-dialog';
+import { LiveIndicator } from '@/components/common/live-indicator';
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useOrganizerOrganization } from '@/hooks/useOrganizerOrganization';
@@ -20,6 +21,7 @@ import { ListFilters, Reservation, ReservationStatus, UserType } from './types';
 import { useReservationCalendar } from './use-reservation-calendar';
 import { useNeedsConfirmation } from './use-needs-confirmation';
 import { useReservationList } from './use-reservation-list';
+import { useReservationSocket } from './use-reservation-socket';
 import { WeekViewSection } from './week-view-section';
 import { useModuleLocked } from '@/hooks/useOrganizerModules';
 
@@ -37,6 +39,8 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     userType,
     storageKey: 'reservation-view-v2-organization',
   });
+  // Live: a guest books, pays or cancels, or staff change a status elsewhere.
+  const { status: socketStatus } = useReservationSocket({ userType, organizationId });
 
   const [weekStart, setWeekStart] = useState<Date>(() => toWeekStart(new Date()));
   const [selectedDate, setSelectedDate] = useState<string>(() => format(new Date(), ISO));
@@ -67,7 +71,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     slots,
     hasDataForDate,
     isLoading: isCalendarLoading,
-    isFetching: isCalendarFetching,
+    isSwitching: isCalendarSwitching,
   } = useReservationCalendar({ organizationId, date: selectedDate, weekDates });
 
   // Prototype v3.2 action dots: reservations waiting in Need confirmation.
@@ -89,7 +93,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     pagination,
     newCount,
     isLoading: isListLoading,
-    isFetching: isListFetching,
+    isSwitching: isListSwitching,
   } = useReservationList({
     organizationId,
     date: isDayFilterOn ? selectedDate : undefined,
@@ -273,7 +277,10 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     <div className="flex flex-col gap-6 pb-10">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Reservation Management</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Reservation Management</h1>
+            {organizationId && <LiveIndicator status={socketStatus} subject="reservation changes" feed="reservation feed" />}
+          </div>
           <p className="mt-1 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
             View and manage reservations by day, time slot, and reservation type.
           </p>
@@ -317,7 +324,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
             slots={slots}
             selectedSlot={selectedSlot}
             onSelectSlot={handleSelectSlot}
-            isLoading={isCalendarLoading || isCalendarFetching}
+            isLoading={isCalendarLoading || isCalendarSwitching}
             isEmpty={!hasDataForDate}
             emptyMessage={`No reservations on ${format(parseISO(selectedDate), 'EEE dd/MM/yyyy')}`}
             needSlots={needSlots}
@@ -335,7 +342,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
             onClearAll={handleClearAllFilters}
             pagination={pagination}
             onPageChange={setPage}
-            isLoading={isListLoading || isListFetching}
+            isLoading={isListLoading || isListSwitching}
             pendingStatusId={pendingStatusId}
             onCreate={handleOpenCreate}
             onEdit={handleOpenEdit}

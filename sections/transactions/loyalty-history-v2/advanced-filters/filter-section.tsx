@@ -40,14 +40,13 @@ interface FilterSectionProps {
   section: FilterSectionDef;
   open: boolean;
   onToggle: () => void;
-  showAll: boolean;
   disabled: boolean;
   values: FilterValues;
   onFieldChange: (fieldId: string, value: FilterValues[string]) => void;
 }
 
-const FilterSection: FC<FilterSectionProps> = ({ section, open, onToggle, showAll, disabled, values, onFieldChange }) => {
-  const visibleFields = showAll ? section.fields : section.fields.filter((field) => field.primary);
+const FilterSection: FC<FilterSectionProps> = ({ section, open, onToggle, disabled, values, onFieldChange }) => {
+  const visibleFields = section.fields;
 
   return (
     <SectionShell

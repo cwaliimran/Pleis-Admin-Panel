@@ -555,15 +555,10 @@ export const menuGroups: MenuGroup[] = [
   // },
   {
     label: 'Transactions',
-    key: paths.superAdmin.transactionsHistory,
+    key: paths.superAdmin.transactionsHistoryV2,
     icon: FileClock,
     items: [
       // Requirement Set v13.8 #1 / #10: one "Transaction list", populated from live Monri data.
-      {
-        title: 'All Transactions v1',
-        url: paths.superAdmin.transactionsHistory,
-        icon: UsersRound,
-      },
       {
         title: 'All Transactions v2',
         url: paths.superAdmin.transactionsHistoryV2,

@@ -8,7 +8,6 @@ import { showSuccess } from '@/utils/toast';
 import { Star } from 'lucide-react';
 import { FC, useEffect, useMemo, useState } from 'react';
 import { FILTER_ACTIVE_SOFT } from '../config/theme';
-import { isFieldActive } from './active-count';
 import { getDefaultFilterValues } from './default-values';
 import { FilterFieldRow } from './filter-field';
 import FilterSection from './filter-section';
@@ -37,7 +36,6 @@ const ReservationFiltersPanel: FC<ReservationFiltersPanelProps> = ({ open, onOpe
   const [draftSearch, setDraftSearch] = useState(search);
   const [savedViews, setSavedViews] = useState<SavedFilterView[]>(DEFAULT_SAVED_VIEWS);
   const [activeViewId, setActiveViewId] = useState<string | null>(null);
-  const [showAllFilters, setShowAllFilters] = useState(false);
   const [collapsedSectionIds, setCollapsedSectionIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -49,16 +47,7 @@ const ReservationFiltersPanel: FC<ReservationFiltersPanelProps> = ({ open, onOpe
 
   const sections = useMemo(() => getScopedSections(scopeCompanyId, facets), [scopeCompanyId, facets]);
 
-  const visibleSections = sections
-    .map((section) => ({
-      section,
-      fields: showAllFilters ? section.fields : section.fields.filter((field) => field.primary || isFieldActive(field, draft[field.id])),
-    }))
-    .filter(({ fields }) => fields.length > 0);
-
-  const totalFieldCount = sections.reduce((count, section) => count + section.fields.length, 0);
-  const shownFieldCount = visibleSections.reduce((count, { fields }) => count + fields.length, 0);
-  const hiddenFieldCount = totalFieldCount - shownFieldCount;
+  const visibleSections = sections.map((section) => ({ section, fields: section.fields })).filter(({ fields }) => fields.length > 0);
 
   const isSectionOpen = (sectionId: string) => !collapsedSectionIds.includes(sectionId);
 
@@ -121,16 +110,6 @@ const ReservationFiltersPanel: FC<ReservationFiltersPanelProps> = ({ open, onOpe
         </div>
 
         <div className="flex-1 overflow-y-auto px-4">
-          {(hiddenFieldCount > 0 || showAllFilters) && (
-            <button
-              type="button"
-              onClick={() => setShowAllFilters((prev) => !prev)}
-              className="text-muted-foreground hover:text-foreground w-full cursor-pointer border-b border-gray-200 py-3 text-center text-sm font-medium transition dark:border-gray-700"
-            >
-              {showAllFilters ? 'Show fewer filters' : `Show all filters — ${hiddenFieldCount} more`}
-            </button>
-          )}
-
           <FilterSection
             label="Search"
             shownCount={1}
@@ -147,7 +126,7 @@ const ReservationFiltersPanel: FC<ReservationFiltersPanelProps> = ({ open, onOpe
                 type="search"
                 value={draftSearch}
                 onChange={(event) => setDraftSearch(event.target.value)}
-                placeholder="Guest name, phone, voucher code, access code, confirmation no..."
+                placeholder="Guest name, phone, voucher code, confirmation no..."
               />
             </div>
           </FilterSection>
