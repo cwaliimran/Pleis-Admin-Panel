@@ -29,6 +29,8 @@ export interface SubscriptionView {
   plan: { modules: Module[]; orgs: number; contract: Contract };
   /** Modules in force right now: ordering always, the rest when in a paid plan (#18 / #88). */
   activeModules?: Module[];
+  /** Gated modules off with no history of their own (a new Company): their pages are locked whole. */
+  lockedModules?: Module[];
   renewalMode: 'automatic' | 'manual';
   status: 'Active' | 'Inactive';
   billingState: 'current' | 'past_due';

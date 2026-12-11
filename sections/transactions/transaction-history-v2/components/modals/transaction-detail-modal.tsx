@@ -105,6 +105,12 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
                   .join(' · ')}
               />
             )}
+            {moneySplit.refundProcessingFeeAmount != null && (
+              <InfoLine label="Processing fee of the refund · organizer" value={formatEuro(moneySplit.refundProcessingFeeAmount)} />
+            )}
+            {moneySplit.cancelFeeAmount != null && (
+              <InfoLine label="Cancel fee · kept from the guest" value={formatEuro(moneySplit.cancelFeeAmount)} />
+            )}
             {!isOrganizer && (
               <>
                 {moneySplit.processingFeeAmount != null && (

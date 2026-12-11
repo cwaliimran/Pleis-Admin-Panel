@@ -36,7 +36,10 @@ export function useOrganizerModules() {
   const known = Array.isArray(modules);
   const key = known ? modules!.join(',') : '';
   const has = useCallback((m: Module) => !known || m === 'ticketing' || key.split(',').includes(m), [known, key]);
-  return { modules: modules || null, known, isLoading, isError, has };
+  // Off and never used by this Company (Q&A-4 #2): the whole module is locked, not only new actions.
+  const lockedKey = known && Array.isArray(data?.lockedModules) ? data!.lockedModules!.join(',') : '';
+  const isLocked = useCallback((m: Module) => Boolean(lockedKey) && lockedKey.split(',').includes(m), [lockedKey]);
+  return { modules: modules || null, known, isLoading, isError, has, isLocked };
 }
 
 /** True when `module` is not in the Company's plan: create actions for it are disabled. */

@@ -27,15 +27,38 @@ const Sub: FC<{ title: string; children: ReactNode }> = ({ title, children }) =>
   </div>
 );
 
-const Num: FC<{ label: string; value: number; onChange: (v: number) => void; suffix?: string }> = ({ label, value, onChange, suffix }) => (
-  <div className="space-y-1">
-    <Label className="text-xs">{label}</Label>
-    <div className="flex items-center gap-1">
-      <Input type="number" step="0.01" value={Number.isFinite(value) ? value : ''} onChange={(e) => onChange(Number(e.target.value))} />
-      {suffix && <span className="text-muted-foreground text-sm">{suffix}</span>}
+// The field keeps what is typed, so it can be cleared before a new number is
+// entered; an empty field counts as 0 once it loses focus.
+const Num: FC<{ label: string; value: number; onChange: (v: number) => void; suffix?: string }> = ({ label, value, onChange, suffix }) => {
+  const [draft, setDraft] = useState(Number.isFinite(value) ? String(value) : '');
+  useEffect(() => {
+    setDraft((d) => (d !== '' && Number(d) === value ? d : Number.isFinite(value) ? String(value) : ''));
+  }, [value]);
+  return (
+    <div className="space-y-1">
+      <Label className="text-xs">{label}</Label>
+      <div className="flex items-center gap-1">
+        <Input
+          type="number"
+          step="0.01"
+          value={draft}
+          onChange={(e) => {
+            const raw = e.target.value;
+            setDraft(raw);
+            if (raw !== '' && Number.isFinite(Number(raw))) onChange(Number(raw));
+          }}
+          onBlur={() => {
+            if (draft === '') {
+              setDraft('0');
+              onChange(0);
+            }
+          }}
+        />
+        {suffix && <span className="text-muted-foreground text-sm">{suffix}</span>}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const FieldSkeleton: FC = () => (
   <div className="space-y-1">

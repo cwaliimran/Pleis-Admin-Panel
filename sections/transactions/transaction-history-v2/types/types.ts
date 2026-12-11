@@ -87,6 +87,10 @@ export interface MoneySplit {
   tipAmount?: number;
   voucherAmount?: number;
   capturedAmount?: number | null;
+  /** Reverse row, organizer cause: the processing fee of the refund (P2) the organizer pays. */
+  refundProcessingFeeAmount?: number;
+  /** Reverse row, guest cause: both processing fees kept from the guest. */
+  cancelFeeAmount?: number;
   /** Where the snapshotted rates came from (superadmin only). */
   rateSource?: string | null;
 }

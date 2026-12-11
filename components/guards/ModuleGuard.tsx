@@ -35,13 +35,26 @@ const NOTICE: Partial<Record<Module, string>> = {
 /**
  * #18 "lock modules not in plan": an Ordering / Reservations / Loyalty page whose module is not
  * in force stays visible with its data; this notice sits above it and create actions are disabled.
+ * A module the Company never had (no data, never paid; Q&A-4 #2) is locked whole instead.
  */
 export default function ModuleGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '';
-  const { has } = useOrganizerModules();
+  const { has, isLocked } = useOrganizerModules();
   const lockedModule = useMemo(() => moduleOfPath(pathname), [pathname]);
 
   if (!lockedModule || has(lockedModule)) return <>{children}</>;
+
+  // Never part of this Company's plan and no data of its own: the module is locked whole.
+  if (isLocked(lockedModule)) {
+    return (
+      <div className="mx-4 mt-4 flex flex-col items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 px-5 py-6 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+        <span className="text-base font-semibold">{MODULE_LABELS[lockedModule]} is not in your plan.</span>
+        <Link href={paths.organizer.subscription} className="font-semibold underline">
+          Go to Subscription
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <>
