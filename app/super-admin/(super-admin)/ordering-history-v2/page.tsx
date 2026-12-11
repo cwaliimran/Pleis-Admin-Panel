@@ -1,4 +1,5 @@
 import Header from '@/app/common/header/header';
+import CompanyGuard from '@/components/guards/CompanyGuard';
 import { OrderingHistoryViewV2 } from '@/sections/transactions/ordering-history-v2';
 import { Metadata } from 'next';
 
@@ -17,7 +18,9 @@ const Page = () => {
         ]}
       />
 
-      <OrderingHistoryViewV2 />
+      <CompanyGuard>
+        <OrderingHistoryViewV2 />
+      </CompanyGuard>
     </div>
   );
 };

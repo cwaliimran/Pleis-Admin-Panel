@@ -54,11 +54,12 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
 export type FilterFacets = Record<string, FilterOption[] | undefined>;
 
 /** The sections the caller sees: an organizer gets no superadmin fields; facets fill the scope options. */
+// The company is picked in the page header, so the panel has no Company field.
 export const getScopedSections = (isOrganizer: boolean, facets?: FilterFacets): FilterSectionDef[] =>
   withFacetOptions(
     FILTER_SECTIONS.map((section) => ({
       ...section,
-      fields: section.fields.filter((field) => !isOrganizer || !field.superAdminOnly),
+      fields: section.fields.filter((field) => field.id !== 'company' && (!isOrganizer || !field.superAdminOnly)),
     })).filter((section) => section.fields.length),
     facets
   );

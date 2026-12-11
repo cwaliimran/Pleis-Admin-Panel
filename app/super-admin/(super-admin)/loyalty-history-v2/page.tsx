@@ -1,4 +1,5 @@
 import Header from '@/app/common/header/header';
+import CompanyGuard from '@/components/guards/CompanyGuard';
 import { LoyaltyHistoryViewV2 } from '@/sections/transactions/loyalty-history-v2';
 import { Metadata } from 'next';
 
@@ -16,7 +17,9 @@ const Page = () => {
         ]}
       />
 
-      <LoyaltyHistoryViewV2 />
+      <CompanyGuard>
+        <LoyaltyHistoryViewV2 />
+      </CompanyGuard>
     </div>
   );
 };

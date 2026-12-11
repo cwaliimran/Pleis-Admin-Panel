@@ -284,22 +284,21 @@ export type FilterFacets = Record<string, (FilterOption & { companyId?: string }
  * The sections the panel shows: live options, and the organizer visibility
  * (#8: no superadmin-only section, field or option; organizations are their own).
  */
+// The company is picked in the page header, so the panel has no Company field and
+// Organization lists the organizations of the header scope.
 export const getTicketSections = (isOrganizer: boolean, facets?: FilterFacets): FilterSectionDef[] =>
   FILTER_SECTIONS.filter((section) => !(isOrganizer && section.superAdminOnly)).map((section) => ({
     ...section,
     fields: section.fields
-      .filter((field) => !(isOrganizer && field.superAdminOnly))
+      .filter((field) => field.id !== 'company' && !(isOrganizer && field.superAdminOnly))
       .map((field) => {
         const options = field.options?.filter((option) => !(isOrganizer && option.superAdminOnly));
         if (field.id === 'organization') {
           return {
             ...field,
             options: undefined,
-            disabledWhen: isOrganizer ? undefined : field.disabledWhen,
-            optionsFor: (values: FilterValues) => [
-              ANY_OPTION,
-              ...(facets?.organization ?? []).filter((option) => isOrganizer || option.companyId === values.company),
-            ],
+            disabledWhen: undefined,
+            optionsFor: () => [ANY_OPTION, ...(facets?.organization ?? [])],
           };
         }
         if (field.id === 'venue') {

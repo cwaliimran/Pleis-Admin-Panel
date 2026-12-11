@@ -213,9 +213,10 @@ export const loyaltyTransactionsApi = createApi({
     }),
 
     getModuleHistoryFacets: builder.query({
-      query: ({ isAdmin, module }: { isAdmin: boolean; module: string }) => ({
+      query: ({ isAdmin, module, ...params }: { isAdmin: boolean; module: string; [key: string]: string | boolean | undefined }) => ({
         url: API_ROUTES.MODULE_HISTORY_FACETS(isAdmin, module),
         method: 'GET',
+        params,
       }),
       transformResponse: (res: any) => res?.data?.facets,
     }),

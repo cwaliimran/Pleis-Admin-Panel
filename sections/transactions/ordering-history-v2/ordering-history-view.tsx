@@ -6,9 +6,10 @@ import { API_ROUTES } from '@/store/apiRoutes';
 import { useGetModuleHistoryFacetsQuery, useGetModuleHistoryQuery } from '@/store/Reducer/loyalty-transactions-api';
 import { RootState } from '@/store/store';
 import { Download } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { buildModuleQuery, defaultFromInput, downloadModuleCsv, openFiscalDocument } from '../module-history-shared';
+import { useModuleHistoryScope } from '../use-module-history-scope';
 import { FilterValues, getDefaultFilterValues } from './advanced-filters';
 import type { FilterFacets } from './advanced-filters/schema';
 import OrderDetailModal from './components/modals/order-detail-modal';
@@ -36,20 +37,34 @@ const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) 
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
   const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
 
+  // Header scope: company and organization (super admin) or organizations (organizer).
+  const { companyId, ready, scopeReady, scopeParams, facetParams, scopeKey, syncHeaderOrganization } = useModuleHistoryScope({
+    isOrganizer,
+    filters: advancedFilters,
+    setFilters: setAdvancedFilters,
+    getDefaults: getDefaultFilterValues,
+  });
+
+  // A new scope starts on page 1.
+  useEffect(() => setPage(1), [scopeKey]);
+
   const detailModal = useBoolean();
 
   const queryParams = useMemo(
-    () => buildModuleQuery({ dateBasis, fromDate, toDate, search, filters: advancedFilters, latestStateOnly }),
-    [dateBasis, fromDate, toDate, search, advancedFilters, latestStateOnly]
+    () => ({ ...buildModuleQuery({ dateBasis, fromDate, toDate, search, filters: advancedFilters, latestStateOnly }), ...scopeParams }),
+    [dateBasis, fromDate, toDate, search, advancedFilters, latestStateOnly, scopeParams]
   );
 
   const { data, isFetching, isError, refetch } = useGetModuleHistoryQuery(
     { isAdmin: !isOrganizer, module: 'ordering', page, limit: PAGE_SIZE, ...queryParams },
-    { skip: invalidRange }
+    { skip: invalidRange || !ready }
   );
 
-  // Option lists of the scope, loaded once per page.
-  const { data: facets } = useGetModuleHistoryFacetsQuery({ isAdmin: !isOrganizer, module: 'ordering' }) as { data?: FilterFacets };
+  // Filter-panel options of the header scope.
+  const { data: facets } = useGetModuleHistoryFacetsQuery(
+    { isAdmin: !isOrganizer, module: 'ordering', ...facetParams },
+    { skip: !scopeReady }
+  ) as { data?: FilterFacets };
 
   const rows: Order[] = data?.rows ?? [];
   const totalPages: number = data?.meta?.totalPages ?? 1;
@@ -72,12 +87,14 @@ const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) 
 
   const handleApplyAdvancedFilters = (values: FilterValues, query: string) => {
     setSearch(query);
+    syncHeaderOrganization(values, facets?.organization);
     setAdvancedFilters(values);
     setPage(1);
   };
 
   const handleClearAdvancedFilters = () => {
     setSearch('');
+    syncHeaderOrganization({});
     setAdvancedFilters(getDefaultFilterValues());
     setPage(1);
   };
@@ -144,7 +161,7 @@ const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) 
         advancedFilters={advancedFilters}
         onApplyAdvancedFilters={handleApplyAdvancedFilters}
         onClearAdvancedFilters={handleClearAdvancedFilters}
-        scopeCompanyId={isOrganizer ? 'organizer' : undefined}
+        scopeCompanyId={isOrganizer ? 'organizer' : companyId || undefined}
         facets={facets}
       />
 

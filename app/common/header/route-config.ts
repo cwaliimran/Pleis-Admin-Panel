@@ -56,23 +56,35 @@ const ORGANIZATION_REQUIRED_ROUTES = [
 ] as const;
 
 /**
- * Routes that show the organization dropdown without requiring it:
- * no organization selected means every organization of the company
+ * Transaction history pages (All transactions and the module pages): a super
+ * admin picks a company and optionally one of its organizations; an organizer
+ * optionally narrows to some organizations. No organization selected means
+ * every organization in scope.
  */
-const OPTIONAL_ORGANIZATION_ROUTES = ['/super-admin/transactions-history-v2'] as const;
+const TRANSACTION_HISTORY_PAGES = [
+  'transactions-history-v2',
+  'ticketing-history-v2',
+  'reservation-history-v2',
+  'ordering-history-v2',
+  'loyalty-history-v2',
+] as const;
+
+const OPTIONAL_ORGANIZATION_ROUTES = TRANSACTION_HISTORY_PAGES.map((page) => `/super-admin/${page}`);
 
 export class RouteConfig {
   /**
    * Check if a route requires company selection
    */
   static requiresCompany(pathname: string): boolean {
-    return COMPANY_REQUIRED_ROUTES.some((route) => pathname.startsWith(route));
+    return this.allowsAllOrganizations(pathname) || COMPANY_REQUIRED_ROUTES.some((route) => pathname.startsWith(route));
   }
 
   /**
    * Check if a route requires organization selection
    */
   static requiresOrganization(pathname: string): boolean {
+    // '/super-admin/ticketing' would otherwise also match '/super-admin/ticketing-history-v2'.
+    if (this.allowsAllOrganizations(pathname)) return false;
     return ORGANIZATION_REQUIRED_ROUTES.some((route) => pathname.startsWith(route));
   }
 
@@ -81,6 +93,13 @@ export class RouteConfig {
    */
   static allowsAllOrganizations(pathname: string): boolean {
     return OPTIONAL_ORGANIZATION_ROUTES.some((route) => pathname.startsWith(route));
+  }
+
+  /**
+   * Check if a route is a transaction history page (super admin or organizer)
+   */
+  static isTransactionHistory(pathname: string): boolean {
+    return TRANSACTION_HISTORY_PAGES.some((page) => pathname.startsWith(`/super-admin/${page}`) || pathname.startsWith(`/organizer/${page}`));
   }
 
   /**

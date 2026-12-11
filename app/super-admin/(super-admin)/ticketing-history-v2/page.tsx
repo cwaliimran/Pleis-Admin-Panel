@@ -1,4 +1,5 @@
 import Header from '@/app/common/header/header';
+import CompanyGuard from '@/components/guards/CompanyGuard';
 import { TicketingHistoryViewV2 } from '@/sections/transactions/ticketing-history-v2';
 import { Metadata } from 'next';
 
@@ -17,7 +18,9 @@ const Page = () => {
         ]}
       />
 
-      <TicketingHistoryViewV2 />
+      <CompanyGuard>
+        <TicketingHistoryViewV2 />
+      </CompanyGuard>
     </div>
   );
 };

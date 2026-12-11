@@ -103,14 +103,14 @@ const Header: FC<HeaderProps> = ({ links }) => {
 
   // Helper to check if dropdown should be shown for organizer
   const shouldShowOrganizerDropdown = (pathname: string) => {
-    return ORGANIZER_DROPDOWN_ROUTES.some((route) => pathname.startsWith(route));
+    return RouteConfig.isTransactionHistory(pathname) || ORGANIZER_DROPDOWN_ROUTES.some((route) => pathname.startsWith(route));
   };
 
   // Get route requirements
   const routeRequirements = useMemo(() => RouteConfig.getRouteRequirements(pathname || ''), [pathname]);
   const showsOrganization = RouteConfig.showsOrganization(pathname || '');
   const allowsAllOrganizations = RouteConfig.allowsAllOrganizations(pathname || '');
-  const isOrganizerTransactionsRoute = (pathname || '').startsWith('/organizer/transactions-history-v2');
+  const isOrganizerTransactionsRoute = (pathname || '').startsWith('/organizer/') && RouteConfig.isTransactionHistory(pathname || '');
 
   // Initialize form with stored values
   const methods = useForm<FormValues>({
