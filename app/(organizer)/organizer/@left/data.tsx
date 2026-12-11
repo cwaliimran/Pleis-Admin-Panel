@@ -6,6 +6,7 @@ import {
   CalendarDays,
   ChartBar,
   ChartColumnBig,
+  CreditCard,
   FileClock,
   // Grid2x2Check,
   Handshake,
@@ -158,7 +159,7 @@ export const menuGroups: MenuGroup[] = [
       // },
       {
         title: 'Transactions',
-        url: paths.organizer.transactions.default,
+        url: paths.organizer.loyaltyHistoryV2,
         icon: Tags,
       },
       {
@@ -186,7 +187,7 @@ export const menuGroups: MenuGroup[] = [
       },
       {
         title: 'Transactions',
-        url: paths.organizer.ticketingTransactions,
+        url: paths.organizer.ticketingHistoryV2,
         icon: CalendarDays,
       },
     ],
@@ -219,7 +220,7 @@ export const menuGroups: MenuGroup[] = [
       },
       {
         title: 'Transactions',
-        url: paths.organizer.reservationTransactions,
+        url: paths.organizer.reservationHistoryV2,
         icon: ChartBar,
       },
     ],
@@ -247,7 +248,7 @@ export const menuGroups: MenuGroup[] = [
       },
       {
         title: 'Transactions',
-        url: paths.organizer.orderTransactions,
+        url: paths.organizer.orderingHistoryV2,
         icon: ChartBar,
       },
       {
@@ -258,11 +259,6 @@ export const menuGroups: MenuGroup[] = [
     ],
   },
 
-  {
-    label: 'Subscription',
-    key: paths.organizer.subscription,
-    icon: Podcast,
-  },
   {
     label: 'User List',
     key: paths.organizer.users.list,
@@ -278,7 +274,15 @@ export const menuGroups: MenuGroup[] = [
       { title: 'Reservations', url: paths.organizer.reservationHistoryV2 },
       { title: 'Ordering', url: paths.organizer.orderingHistoryV2 },
       { title: 'Loyalty', url: paths.organizer.loyaltyHistoryV2 },
-      { title: 'Subscription', url: paths.organizer.subscriptionHistoryV2 },
+    ],
+  },
+  {
+    label: 'Payments',
+    key: paths.organizer.subscription,
+    icon: CreditCard,
+    items: [
+      { title: 'Subscription', url: paths.organizer.subscription, icon: Podcast },
+      { title: 'Subscription Transactions', url: paths.organizer.subscriptionHistoryV2, icon: Podcast },
     ],
   },
   {

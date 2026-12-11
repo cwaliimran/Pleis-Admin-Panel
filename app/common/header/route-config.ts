@@ -55,6 +55,12 @@ const ORGANIZATION_REQUIRED_ROUTES = [
   '/super-admin/app-ordering/order-settings',
 ] as const;
 
+/**
+ * Routes that show the organization dropdown without requiring it:
+ * no organization selected means every organization of the company
+ */
+const OPTIONAL_ORGANIZATION_ROUTES = ['/super-admin/transactions-history-v2'] as const;
+
 export class RouteConfig {
   /**
    * Check if a route requires company selection
@@ -68,6 +74,20 @@ export class RouteConfig {
    */
   static requiresOrganization(pathname: string): boolean {
     return ORGANIZATION_REQUIRED_ROUTES.some((route) => pathname.startsWith(route));
+  }
+
+  /**
+   * Check if a route offers an organization selection that may stay empty
+   */
+  static allowsAllOrganizations(pathname: string): boolean {
+    return OPTIONAL_ORGANIZATION_ROUTES.some((route) => pathname.startsWith(route));
+  }
+
+  /**
+   * Check if a route shows the organization dropdown
+   */
+  static showsOrganization(pathname: string): boolean {
+    return this.requiresOrganization(pathname) || this.allowsAllOrganizations(pathname);
   }
 
   /**

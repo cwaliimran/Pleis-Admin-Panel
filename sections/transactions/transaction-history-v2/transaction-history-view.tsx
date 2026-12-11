@@ -1,10 +1,13 @@
 'use client';
 
+import { CompanySelectionStorage } from '@/app/common/header/company-selection-storage';
 import { Button } from '@/components/ui/button';
 import { CurrentUrl } from '@/constant/constant';
 import { useBoolean } from '@/hooks/useBoolean';
+import { useCompanySelectionState } from '@/hooks/useCompanySelectionState';
 import { API_ROUTES } from '@/store/apiRoutes';
 import { useExcludeLedgerEntryMutation, useGetTransactionLedgerQuery } from '@/store/Reducer/loyalty-transactions-api';
+import { useGetOrganizationByCompanyQuery } from '@/store/Reducer/organization';
 import { RootState } from '@/store/store';
 import { showError, showSuccess } from '@/utils/toast';
 import { CreditCard, Download } from 'lucide-react';
@@ -52,6 +55,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
   const [transactionToRefund, setTransactionToRefund] = useState<Transaction | null>(null);
   const [transactionToChargeback, setTransactionToChargeback] = useState<Transaction | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Default: the last 30 days up to now (#3 period with time; To left open).
   const [dateBasis, setDateBasis] = useState('captured_at');
@@ -60,19 +64,42 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
   const [facets, setFacets] = useState<TransactionFacets | null>(null);
 
+  // Scope from the header: super admin picks a company and optionally one of its
+  // organizations; organizer / manager optionally narrows to some organizations.
+  const { companyId, organizationId, organizerOrganizationIds, isLoading: isSelectionLoading } = useCompanySelectionState();
+  const organizerOrganizationsKey = organizerOrganizationIds.join(',');
+  const { data: companyOrganizations } = useGetOrganizationByCompanyQuery(
+    { companyOrganizer: companyId || undefined },
+    { skip: isOrganizer || !companyId }
+  );
+
+  // The header organization and the Organization filter are one state.
+  const scopedFilters = useMemo<FilterValues>(
+    () => (isOrganizer ? advancedFilters : { ...advancedFilters, organization: organizationId || 'any' }),
+    [advancedFilters, isOrganizer, organizationId]
+  );
+
   const detailModal = useBoolean();
   const excludeModal = useBoolean();
   const [excludeLedgerEntry] = useExcludeLedgerEntryMutation();
 
-  const queryParams = useMemo(
-    () => buildLedgerQuery(advancedFilters, dateBasis, fromDate, toDate),
-    [advancedFilters, dateBasis, fromDate, toDate]
-  );
+  const queryParams = useMemo(() => {
+    const params = buildLedgerQuery(scopedFilters, dateBasis, fromDate, toDate);
+    if (!isOrganizer && companyId) params.companyOrganizer = companyId;
+    if (isOrganizer && organizerOrganizationsKey) params.organizations = organizerOrganizationsKey;
+    return params;
+  }, [scopedFilters, dateBasis, fromDate, toDate, isOrganizer, companyId, organizerOrganizationsKey]);
 
   const { data, isFetching, isError, refetch } = useGetTransactionLedgerQuery(
     { isAdmin: !isOrganizer, page, limit: PAGE_SIZE, ...queryParams },
-    { skip: invalidRange }
+    { skip: invalidRange || isSelectionLoading || (!isOrganizer && !companyId) }
   );
+
+  // A new scope starts on page 1 with nothing selected for the ZIP download.
+  useEffect(() => {
+    setPage(1);
+    setSelectedIds([]);
+  }, [companyId, organizationId, organizerOrganizationsKey]);
 
   // Scope options arrive with page 1; keep them while paging.
   useEffect(() => {
@@ -91,10 +118,25 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
     ...(!isOrganizer ? [{ key: 'pleisGross', title: 'Pleis gross', value: formatEuro(stats.pleisGross ?? 0) }] : []),
   ];
 
-  const organizationOptions = useMemo(
-    () => (facets?.organizations ?? []).map(({ value, label }) => ({ value, label })),
-    [facets]
-  );
+  const organizationOptions = useMemo(() => {
+    if (!isOrganizer) {
+      return ((companyOrganizations?.data as { _id: string; basicInfo?: { name?: string } }[] | undefined) ?? []).map((organization) => ({
+        value: organization._id,
+        label: organization.basicInfo?.name || 'Unknown Organization',
+      }));
+    }
+    return (facets?.organizations ?? []).map(({ value, label }) => ({ value, label }));
+  }, [companyOrganizations, facets, isOrganizer]);
+
+  const setHeaderOrganization = (nextOrganizationId: string | null) => {
+    if (isOrganizer || nextOrganizationId === organizationId) return;
+    const option = organizationOptions.find(({ value }) => value === nextOrganizationId);
+    CompanySelectionStorage.setSelectedOrganization(
+      nextOrganizationId && companyId
+        ? { value: nextOrganizationId, label: option?.label || 'Unknown Organization', companyId }
+        : null
+    );
+  };
 
   const resetPage = () => setPage(1);
 
@@ -110,7 +152,6 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
   );
 
   // Bulk download of the documents of the selected rows as a ZIP (P14 #6).
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isZipping, setIsZipping] = useState(false);
   const handleDownloadZip = async () => {
     if (!selectedIds.length) return;
@@ -330,13 +371,16 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
           setDateRange([from, to]);
           resetPage();
         }}
-        advancedFilters={advancedFilters}
+        advancedFilters={scopedFilters}
         organizationOptions={organizationOptions}
         onApplyAdvancedFilters={(values: FilterValues) => {
+          const picked = values.organization;
+          setHeaderOrganization(typeof picked === 'string' && picked && picked !== 'any' ? picked : null);
           setAdvancedFilters(values);
           resetPage();
         }}
         onClearAdvancedFilters={() => {
+          setHeaderOrganization(null);
           setAdvancedFilters(getDefaultFilterValues());
           resetPage();
         }}

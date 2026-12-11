@@ -108,6 +108,9 @@ const Header: FC<HeaderProps> = ({ links }) => {
 
   // Get route requirements
   const routeRequirements = useMemo(() => RouteConfig.getRouteRequirements(pathname || ''), [pathname]);
+  const showsOrganization = RouteConfig.showsOrganization(pathname || '');
+  const allowsAllOrganizations = RouteConfig.allowsAllOrganizations(pathname || '');
+  const isOrganizerTransactionsRoute = (pathname || '').startsWith('/organizer/transactions-history-v2');
 
   // Initialize form with stored values
   const methods = useForm<FormValues>({
@@ -131,7 +134,7 @@ const Header: FC<HeaderProps> = ({ links }) => {
   const isOrganizer = user?.accountState?.userType === 'organizer' || user?.accountState?.userType === 'manager';
   
   const shouldShowCompanyDropdown = isAdmin && routeRequirements.requiresCompany;
-  const shouldShowOrganizationDropdown = isAdmin && routeRequirements.requiresOrganization && Boolean(companyId);
+  const shouldShowOrganizationDropdown = isAdmin && showsOrganization && Boolean(companyId);
   const showOrganizerDropdown = isOrganizer && shouldShowOrganizerDropdown(pathname || '');
 
   // Fetch company list
@@ -233,7 +236,7 @@ const Header: FC<HeaderProps> = ({ links }) => {
 
   // Handle organization changes
   useEffect(() => {
-    if (!routeRequirements.requiresOrganization) return;
+    if (!showsOrganization) return;
     if (organizationId === undefined) return;
 
     if (!organizationId || !companyId) {
@@ -249,11 +252,11 @@ const Header: FC<HeaderProps> = ({ links }) => {
     };
 
     CompanySelectionStorage.setSelectedOrganization(organizationToSave);
-  }, [organizationId, organizationOptions, companyId, routeRequirements.requiresOrganization]);
+  }, [organizationId, organizationOptions, companyId, showsOrganization]);
 
   // Validate organization belongs to selected company
   useEffect(() => {
-    if (!routeRequirements.requiresOrganization) return;
+    if (!showsOrganization) return;
     if (!organizationId) return;
     if (isLoadingOrganizations) return;
 
@@ -263,11 +266,11 @@ const Header: FC<HeaderProps> = ({ links }) => {
       setValue('organizationId', null, { shouldDirty: false, shouldValidate: false });
       CompanySelectionStorage.setSelectedOrganization(null);
     }
-  }, [organizationOptions, organizationId, setValue, isLoadingOrganizations, routeRequirements.requiresOrganization]);
+  }, [organizationOptions, organizationId, setValue, isLoadingOrganizations, showsOrganization]);
 
   // Clear organization when company is cleared
   useEffect(() => {
-    if (!routeRequirements.requiresOrganization) return;
+    if (!showsOrganization) return;
 
     if (!companyId) {
       if (organizationId !== null) {
@@ -275,7 +278,19 @@ const Header: FC<HeaderProps> = ({ links }) => {
       }
       CompanySelectionStorage.setSelectedOrganization(null);
     }
-  }, [companyId, organizationId, routeRequirements.requiresOrganization, setValue]);
+  }, [companyId, organizationId, showsOrganization, setValue]);
+
+  // Follow an organization picked elsewhere on the page (e.g. the transaction filters)
+  useEffect(
+    () =>
+      CompanySelectionStorage.onOrganizationChange(() => {
+        const storedOrganizationId = CompanySelectionStorage.getOrganizationId();
+        if ((methods.getValues('organizationId') ?? null) !== storedOrganizationId) {
+          setValue('organizationId', storedOrganizationId, { shouldDirty: false, shouldValidate: false });
+        }
+      }),
+    [methods, setValue]
+  );
 
   // Handle organizer organizations changes
   useEffect(() => {
@@ -335,10 +350,14 @@ const Header: FC<HeaderProps> = ({ links }) => {
                   <div className="w-full rounded-md bg-white md:w-auto md:min-w-50 dark:bg-[#171717]">
                     <RHFCustomDropdown
                       name="organizationId"
-                      placeholder="Select Organization"
+                      placeholder={allowsAllOrganizations ? 'All organizations' : 'Select Organization'}
                       options={organizationOptions}
                       isLoading={isLoadingOrganizations}
-                      showNone={false}
+                      showNone={allowsAllOrganizations}
+                      noneLabel="All organizations"
+                      onValueChange={(value) => {
+                        if (!value) setValue('organizationId', null, { shouldDirty: false, shouldValidate: false });
+                      }}
                     />
                   </div>
                 )}
@@ -348,7 +367,12 @@ const Header: FC<HeaderProps> = ({ links }) => {
 
           {showOrganizerDropdown && (
             <div className="w-full rounded-md bg-white md:w-60 dark:bg-[#171717]">
-              <RHFMultiSelectCount name="organizerOrganizations" placeholder="Select Organizations" options={organizerOrganizationOptions} />
+              <RHFMultiSelectCount
+                name="organizerOrganizations"
+                placeholder={isOrganizerTransactionsRoute ? 'All organizations' : 'Select Organizations'}
+                allLabel={isOrganizerTransactionsRoute ? 'All organizations' : undefined}
+                options={organizerOrganizationOptions}
+              />
             </div>
           )}
         </FormProvider>

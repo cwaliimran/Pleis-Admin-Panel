@@ -24,6 +24,8 @@ interface Props {
   disabled?: boolean;
   isLoading?: boolean;
   showNone?: boolean;
+  /** Label of the option that clears the value (shown when `showNone`). */
+  noneLabel?: string;
   /**
    * Fires only when a user picks an option — never on a programmatic `reset`/`setValue`.
    * Use it to clear dependent cascading fields. Receives the same value written to the form
@@ -66,6 +68,7 @@ const RHFCustomDropdown: FC<Props> = ({
   disabled = false,
   isLoading = false,
   showNone = true,
+  noneLabel = 'None',
   onValueChange,
 }) => {
   const { control } = useFormContext();
@@ -85,8 +88,8 @@ const RHFCustomDropdown: FC<Props> = ({
   const filteredOptions = useMemo(() => {
     const baseOptions = options.filter((option) => option.label.toLowerCase().includes(debouncedSearch.toLowerCase()));
 
-    return showNone ? [{ value: 'none', label: 'None' }, ...baseOptions] : baseOptions;
-  }, [options, debouncedSearch, showNone]);
+    return showNone ? [{ value: 'none', label: noneLabel }, ...baseOptions] : baseOptions;
+  }, [options, debouncedSearch, showNone, noneLabel]);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);

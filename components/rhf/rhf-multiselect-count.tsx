@@ -18,9 +18,11 @@ type Props = {
   placeholder?: string;
   options: Option[];
   className?: string;
+  /** Adds a first option with this label that clears the selection. */
+  allLabel?: string;
 };
 
-export function RHFMultiSelectCount({ name, label, placeholder = 'Select', options, className }: Props) {
+export function RHFMultiSelectCount({ name, label, placeholder = 'Select', options, className, allLabel }: Props) {
   const { control } = useFormContext();
 
   return (
@@ -71,6 +73,14 @@ export function RHFMultiSelectCount({ name, label, placeholder = 'Select', optio
                 >
                   <Command>
                     <CommandGroup className="dark:bg-secondary w-full">
+                      {allLabel && (
+                        <CommandItem value={`__all__ ${allLabel}`} onSelect={() => field.onChange([])} className="cursor-pointer">
+                          <div className={cn('mr-2 flex h-4 w-4 items-center justify-center rounded-sm', selectedValues.length ? 'opacity-50' : '')}>
+                            {!selectedValues.length && <Check className="h-4 w-4" />}
+                          </div>
+                          {allLabel}
+                        </CommandItem>
+                      )}
                       {options.map((option) => (
                         <CommandItem key={option.value} onSelect={() => handleSelect(option.value)}>
                           <div

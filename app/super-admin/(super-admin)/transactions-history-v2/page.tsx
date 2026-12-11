@@ -1,4 +1,5 @@
 import Header from '@/app/common/header/header';
+import CompanyGuard from '@/components/guards/CompanyGuard';
 import { TransactionHistoryViewV2 } from '@/sections/transactions/transaction-history-v2';
 import { Metadata } from 'next';
 
@@ -16,7 +17,9 @@ const Page = () => {
         ]}
       />
 
-      <TransactionHistoryViewV2 payoutsBatchesHref="/super-admin/payouts-batches" />
+      <CompanyGuard>
+        <TransactionHistoryViewV2 payoutsBatchesHref="/super-admin/payouts-batches" />
+      </CompanyGuard>
     </div>
   );
 };
