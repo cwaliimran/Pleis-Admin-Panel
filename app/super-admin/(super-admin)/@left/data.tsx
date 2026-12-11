@@ -1,32 +1,33 @@
 import {
+  Activity,
+  AlertTriangle,
   ArrowBigUp,
+  BadgeInfo,
   // Box,
   Building,
   CalendarDays,
   ChartBar,
   ChartColumnBig,
   ChartNoAxesGantt,
+  ClipboardList,
+  CreditCard,
   Earth,
+  FileClock,
+  Globe,
   Handshake,
   List,
+  ListFilter,
   ListOrdered,
+  ScrollText,
   ShoppingBasket,
+  SlidersVertical,
   Tags,
+  Terminal,
   Ticket,
   TicketSlash,
   User,
   UsersRound,
-  FileClock,
-  SlidersVertical,
   Volume1,
-  ListFilter,
-  BadgeInfo,
-  ClipboardList,
-  ScrollText,
-  Terminal,
-  Activity,
-  AlertTriangle,
-  Globe,
 } from 'lucide-react';
 import { paths } from './paths';
 
@@ -246,10 +247,15 @@ export const menuGroups: MenuGroup[] = [
       //   url: paths.superAdmin.referralsAnalytics,
       //   icon: Tags,
       // },
+      // {
+      //   title: 'Transactions',
+      //   url: paths.superAdmin.transactions.default,
+      //   icon: Tags,
+      // },
       {
         title: 'Transactions',
-        url: paths.superAdmin.transactions.default,
-        icon: Tags,
+        url: paths.superAdmin.loyaltyHistoryV2,
+        icon: UsersRound,
       },
       {
         title: 'Settings',
@@ -362,9 +368,14 @@ export const menuGroups: MenuGroup[] = [
         url: paths.superAdmin.giveaways,
         icon: CalendarDays,
       },
+      // {
+      //   title: 'Transactions',
+      //   url: paths.superAdmin.ticketingTransactions,
+      //   icon: ChartBar,
+      // },
       {
         title: 'Transactions',
-        url: paths.superAdmin.ticketingTransactions,
+        url: paths.superAdmin.ticketingHistoryV2,
         icon: ChartBar,
       },
     ],
@@ -400,9 +411,14 @@ export const menuGroups: MenuGroup[] = [
         url: paths.superAdmin.analytics,
         icon: ChartBar,
       },
+      // {
+      //   title: 'Transactions',
+      //   url: paths.superAdmin.reservationTransactions,
+      //   icon: ChartBar,
+      // },
       {
         title: 'Transactions',
-        url: paths.superAdmin.reservationTransactions,
+        url: paths.superAdmin.reservationHistoryV2,
         icon: ChartBar,
       },
     ],
@@ -481,22 +497,11 @@ export const menuGroups: MenuGroup[] = [
     key: paths.superAdmin.orderManagement,
     icon: ShoppingBasket,
     items: [
-      // {
-      //   title: 'Order Management v1',
-      //   url: paths.superAdmin.orderManagement,
-      //   icon: CalendarDays,
-      // },
       {
         title: 'Order Management',
-        // title: 'Order Management v2',
         url: paths.superAdmin.orderManagementV2,
         icon: CalendarDays,
       },
-      // {
-      //   title: 'Menu Management',
-      //   url: paths.superAdmin.menuManagement,
-      //   icon: CalendarDays,
-      // },
       {
         title: 'Analytics',
         url: paths.superAdmin.orderAnalytics,
@@ -504,20 +509,41 @@ export const menuGroups: MenuGroup[] = [
       },
       {
         title: 'Transactions',
-        url: paths.superAdmin.orderTransactions,
+        url: paths.superAdmin.orderingHistoryV2,
         icon: ChartBar,
       },
-      // {
-      //   title: 'Settings',
-      //   url: paths.superAdmin.orderSettings,
-      //   icon: CalendarDays,
-      // },
       {
         title: 'Settings',
         // title: 'Settings v2',
         url: paths.superAdmin.orderSettingsV2,
         icon: CalendarDays,
       },
+
+      // V1 Ordering Routes --------------
+
+      // {
+      //   title: 'Order Management v1',
+      //   url: paths.superAdmin.orderManagement,
+      //   icon: CalendarDays,
+      // },
+
+      // {
+      //   title: 'Menu Management',
+      //   url: paths.superAdmin.menuManagement,
+      //   icon: CalendarDays,
+      // },
+
+      // {
+      //   title: 'Transactions',
+      //   url: paths.superAdmin.orderTransactions,
+      //   icon: ChartBar,
+      // },
+
+      // {
+      //   title: 'Settings',
+      //   url: paths.superAdmin.orderSettings,
+      //   icon: CalendarDays,
+      // },
     ],
   },
   {
@@ -533,12 +559,6 @@ export const menuGroups: MenuGroup[] = [
       {
         title: 'Pending User List',
         url: paths.superAdmin.users.pendingList,
-        icon: UsersRound,
-      },
-      {
-        // title: 'Subscription management',
-        title: 'Subscriptions',
-        url: paths.superAdmin.subscription,
         icon: UsersRound,
       },
       {
@@ -558,74 +578,87 @@ export const menuGroups: MenuGroup[] = [
     key: paths.superAdmin.transactionsHistoryV2,
     icon: FileClock,
     items: [
-      // Requirement Set v13.8 #1 / #10: one "Transaction list", populated from live Monri data.
       {
-        title: 'All Transactions v2',
+        title: 'All Transactions',
         url: paths.superAdmin.transactionsHistoryV2,
         icon: UsersRound,
       },
-      // {
-      //   title: 'Payouts & batches v1',
-      //   url: paths.superAdmin.payoutsBatches,
-      //   icon: UsersRound,
-      // },
       {
         title: 'Payouts & billing',
         url: paths.superAdmin.payoutsBatchesV2,
         icon: UsersRound,
       },
-      // {
-      //   title: 'Ticketing history v1',
-      //   url: paths.superAdmin.ticketingHistory,
-      //   icon: UsersRound,
-      // },
       {
         title: 'Ticketing',
         url: paths.superAdmin.ticketingHistoryV2,
         icon: UsersRound,
       },
-      // {
-      //   title: 'Reservation history v1',
-      //   url: paths.superAdmin.reservationHistory,
-      //   icon: UsersRound,
-      // },
       {
         title: 'Reservation',
         url: paths.superAdmin.reservationHistoryV2,
         icon: UsersRound,
       },
-      // {
-      //   title: 'Ordering history v1',
-      //   url: paths.superAdmin.orderingHistory,
-      //   icon: UsersRound,
-      // },
       {
         title: 'Ordering',
         url: paths.superAdmin.orderingHistoryV2,
         icon: UsersRound,
       },
-      // {
-      //   title: 'Loyalty history v1',
-      //   url: paths.superAdmin.loyaltyHistory,
-      //   icon: UsersRound,
-      // },
       {
         title: 'Loyalty',
         url: paths.superAdmin.loyaltyHistoryV2,
         icon: UsersRound,
       },
+
+      // V1 Transaction Routes --------------
+
+      // {
+      //   title: 'Payouts & batches v1',
+      //   url: paths.superAdmin.payoutsBatches,
+      //   icon: UsersRound,
+      // },
+
+      // {
+      //   title: 'Ticketing history v1',
+      //   url: paths.superAdmin.ticketingHistory,
+      //   icon: UsersRound,
+      // },
+
+      // {
+      //   title: 'Reservation history v1',
+      //   url: paths.superAdmin.reservationHistory,
+      //   icon: UsersRound,
+      // },
+
+      // {
+      //   title: 'Ordering history v1',
+      //   url: paths.superAdmin.orderingHistory,
+      //   icon: UsersRound,
+      // },
+
+      // {
+      //   title: 'Loyalty history v1',
+      //   url: paths.superAdmin.loyaltyHistory,
+      //   icon: UsersRound,
+      // },
+    ],
+  },
+  {
+    label: 'Payments',
+    key: paths.superAdmin.subscription,
+    icon: CreditCard,
+    items: [
       {
         title: 'Subscription',
+        url: paths.superAdmin.subscription,
+        icon: UsersRound,
+      },
+      {
+        title: 'Subscription Transactions',
         url: paths.superAdmin.subscriptionHistoryV2,
         icon: UsersRound,
       },
     ],
   },
-  // {
-  //   label: 'Bundles',
-  //   key: paths.superAdmin.bundles,
-  //   icon: Box,
-  // },
   {
     label: 'Promo codes',
     key: paths.superAdmin.promoCodes,
@@ -685,182 +718,4 @@ export const menuGroups: MenuGroup[] = [
       },
     ],
   },
-  // {
-  //   label: 'Giveaways',
-  //   key: paths.superAdmin.giveaways,
-  //   icon: Gift,
-  // },
-  // {
-  //   label: 'Reviews',
-  //   key: paths.superAdmin.reviews,
-  //   icon: ThumbsUp,
-  // },
-  // {
-  //   label: 'Notifications',
-  //   key: paths.superAdmin.notification.default,
-  //   icon: BellRing,
-  // },
-  // {
-  //   label: 'Organizations',
-  //   key: paths.superAdmin.organizations.list,
-  //   icon: Building,
-  // },
-  // {
-  //   label: 'Events',
-  //   key: paths.superAdmin.events.default,
-  //   icon: Calendar,
-  // },
-  // {
-  //   label: 'Venue',
-  //   key: paths.superAdmin.venue.default,
-  //   icon: VenetianMask,
-  // },
-  // {
-  //   label: 'Venue Type',
-  //   key: paths.superAdmin.venueType.default,
-  //   icon: Layers,
-  // },
-  // {
-  //   label: 'Highlights',
-  //   key: paths.superAdmin.hightLight.default,
-  //   icon: Highlighter,
-  // },
-  // {
-  //   label: 'Categories',
-  //   key: paths.superAdmin.category.default,
-  //   icon: List,
-  // },
-
-  // {
-  //   label: 'QR Codes',
-  //   key: paths.superAdmin.qrCodes,
-  //   icon: QrCode,
-  // },
-
-  // {
-  //   label: 'Ticketing',
-  //   key: paths.superAdmin.ticketing,
-  //   icon: Ticket,
-  // },
-
-  // {
-  //   label: 'Preset',
-  //   key: paths.superAdmin.preset.default,
-  //   icon: SlidersHorizontal,
-  // },
-  // {
-  //   label: 'Menu List',
-  //   key: paths.superAdmin.menuList,
-  //   icon: List,
-  // },
-  // {
-  //   label: 'Items Category',
-  //   key: paths.superAdmin.itemsCategory,
-  //   icon: Grid2x2Check,
-  // },
-  // {
-  //   label: 'Menu Items',
-  //   key: paths.superAdmin.menuItems,
-  //   icon: SquareMenu,
-  // },
-  // {
-  //   label: 'Tiers',
-  //   key: paths.superAdmin.tiers,
-  //   icon: TriangleDashed,
-  // },
-  // {
-  //   label: 'Status',
-  //   key: paths.superAdmin.status,
-  //   icon: ChartNoAxesColumnIncreasing,
-  // },
-  // {
-  //   label: 'Browser Control',
-  //   key: paths.superAdmin.browserControl.default,
-  //   icon: Settings,
-  // },
-  // {
-  //   label: 'Tags',
-  //   key: paths.superAdmin.tags.default,
-  //   icon: Hash,
-  // },
-
-  // {
-  //   label: 'Supplier',
-  //   key: paths.superAdmin.suppliers.default,
-  //   icon: Package,
-  // },
-  // {
-  //   label: 'Terms & Conditions',
-  //   key: paths.superAdmin.terms.default,
-  //   icon: ClipboardPenLine,
-  // },
-  // {
-  //   label: "Marketing Requests",
-  //   key: paths.superAdmin.marketing.detault,
-  //   icon: Volume1,
-  // },
-  // {
-  //   label: "Transactions",
-  //   key: paths.superAdmin.transactions.default,
-  //   icon: ArrowRightLeft,
-  // items: [
-  //     {
-  //         title: "Premium Transaction",
-  //         url: paths.superAdmin.transactions.premium,
-  //         icon: Settings,
-  //     },
-  //     {
-  //         title: "Transaction List",
-  //         url: paths.superAdmin.transactions.list, // Example ID
-  //         icon: Settings,
-  //     }, {
-  //         title: "Refund List",
-  //         url: paths.superAdmin.transactions.refund, // Example ID
-  //         icon: Settings,
-  //     }
-  // ]
-  // },
-  // {
-  //   label: "Notification",
-  //   key: paths.superAdmin.notification.default,
-  //   icon: Bell,
-  // items: [
-  //     {
-  //         title: "Overview",
-  //         url: paths.superAdmin.notification.overview,
-  //         icon: Bell,
-  //     },
-  //     {
-  //         title: "Notification List",
-  //         url: paths.superAdmin.notification.list, // Example ID
-  //         icon: Bell,
-  //     },
-  //     {
-  //         title: "Create Notification",
-  //         url: paths.superAdmin.notification.createUpdate, // Example ID
-  //         icon: Bell,
-  //     },
-  //     {
-  //         title: "Create Giveaway",
-  //         url: paths.superAdmin.notification.createGiveaway, // Example ID
-  //         icon: Bell,
-  //     },
-  //     {
-  //         title: "Create Notification",
-  //         url: paths.superAdmin.notification.createNotification, // Example ID
-  //         icon: Bell,
-  //     }
-  // ]
-  // },
-
-  // {
-  //   label: "Subscription",
-  //   key: paths.superAdmin.subscription,
-  //   icon: Podcast,
-  // },
-  // {
-  //   label: "Add Support",
-  //   key: paths.superAdmin.addSupport,
-  //   icon: HeartPlus,
-  // },
 ];

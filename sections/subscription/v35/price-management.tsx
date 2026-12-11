@@ -8,6 +8,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { PlatformDefaults, useGetPriceManagementQuery, useSavePriceManagementMutation } from '@/store/Reducer/company-subscription-api';
 import { showError, showSuccess } from '@/utils/toast';
 import { FC, ReactNode, useEffect, useState } from 'react';
@@ -36,6 +37,58 @@ const Num: FC<{ label: string; value: number; onChange: (v: number) => void; suf
   </div>
 );
 
+const FieldSkeleton: FC = () => (
+  <div className="space-y-1">
+    <Skeleton className="h-3 w-24" />
+    <Skeleton className="h-9 w-full" />
+  </div>
+);
+
+// Mirrors the form layout: one block per section, with the same field grids.
+const SKELETON_BLOCKS: { title: string; cols: string; fields: number; subs: number[] }[] = [
+  { title: 'w-36', cols: 'max-w-xs', fields: 1, subs: [] },
+  { title: 'w-32', cols: 'grid gap-3 md:grid-cols-4', fields: 4, subs: [3] },
+  { title: 'w-36', cols: 'grid gap-3 md:grid-cols-3', fields: 3, subs: [1, 2, 2] },
+  { title: 'w-24', cols: '', fields: 0, subs: [2, 6, 1] },
+];
+
+const SUB_COLS: Record<number, string> = {
+  1: 'max-w-xs',
+  2: 'grid gap-3 md:grid-cols-2',
+  3: 'grid gap-3 md:grid-cols-3',
+  6: 'grid gap-3 md:grid-cols-6',
+};
+
+const PriceManagementSkeleton: FC = () => (
+  <div className="space-y-4" aria-busy="true" aria-label="Loading price management">
+    {SKELETON_BLOCKS.map((block, bi) => (
+      <div key={bi} className="dark:bg-secondary space-y-3 rounded-2xl bg-white p-6 shadow-sm">
+        <Skeleton className={`h-5 ${block.title}`} />
+        {block.fields > 0 && (
+          <div className={block.cols}>
+            {Array.from({ length: block.fields }).map((_, i) => (
+              <FieldSkeleton key={i} />
+            ))}
+          </div>
+        )}
+        {block.subs.map((n, si) => (
+          <div key={si} className="space-y-2 rounded-lg border p-4">
+            <Skeleton className="h-4 w-40" />
+            <div className={SUB_COLS[n]}>
+              {Array.from({ length: n }).map((_, i) => (
+                <FieldSkeleton key={i} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    ))}
+    <div className="flex justify-end">
+      <Skeleton className="h-9 w-20" />
+    </div>
+  </div>
+);
+
 const PriceManagement: FC = () => {
   const { data, isFetching } = useGetPriceManagementQuery();
   const [save, { isLoading }] = useSavePriceManagementMutation();
@@ -43,7 +96,7 @@ const PriceManagement: FC = () => {
   useEffect(() => {
     if (data) setF(JSON.parse(JSON.stringify(data)));
   }, [data]);
-  if (!f) return <p className="text-muted-foreground p-6 text-sm">{isFetching ? 'Loading…' : ''}</p>;
+  if (!f) return isFetching ? <PriceManagementSkeleton /> : null;
 
   const set = (path: string, v: number) =>
     setF((prev) => {
