@@ -1,5 +1,7 @@
 'use client';
 
+import CustomBadge from '@/components/ui/custom-badge';
+import { STATEMENT_STATUS_CONFIG } from '../../config/config';
 import TableHeadCustom from '@/components/table/table-head-custom';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
@@ -19,12 +21,6 @@ const HEAD_LABEL = [
   { id: 'status', label: 'Status', align: 'left' },
   { id: 'actions', label: 'Actions', align: 'right' },
 ];
-
-const STATUS_CLASSNAME: Record<OffAppBatch['status'], string> = {
-  PENDING: 'text-amber-500',
-  CONFIRMED: 'text-green-600 dark:text-green-400',
-  CANCELLED: 'text-red-500',
-};
 
 interface OffAppBatchesTableProps {
   data: OffAppBatch[];
@@ -60,7 +56,7 @@ const OffAppBatchesTable: FC<OffAppBatchesTableProps> = ({ data, onConfirm, onCa
               <TableCell className="text-left font-medium">{formatEuro(batch.pleisCommission)}</TableCell>
               <TableCell className="text-left">{batch.linesCount}</TableCell>
               <TableCell className="text-left">
-                <p className={`text-sm font-semibold ${STATUS_CLASSNAME[batch.status]}`}>{batch.status}</p>
+                <CustomBadge variant={batch.status === 'CANCELLED' ? 'error' : STATEMENT_STATUS_CONFIG[batch.status]}>{batch.status}</CustomBadge>
                 {batch.confirmedAt && <p className="text-xs text-gray-500 dark:text-gray-400">confirmed {batch.confirmedAt} · permanently logged</p>}
               </TableCell>
               <TableCell className="text-right">

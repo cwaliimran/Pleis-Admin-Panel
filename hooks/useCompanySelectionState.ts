@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 interface CompanySelectionState {
   companyId: string | null;
   organizationId: string | null;
+  /** Organizer / manager: organizations picked in the header (empty = all). */
+  organizerOrganizationIds: string[];
   isLoading: boolean;
 }
 
@@ -17,6 +19,7 @@ export function useCompanySelectionState(): CompanySelectionState {
   const [state, setState] = useState<CompanySelectionState>({
     companyId: CompanySelectionStorage.getCompanyId(),
     organizationId: CompanySelectionStorage.getOrganizationId(),
+    organizerOrganizationIds: CompanySelectionStorage.getOrganizerOrganizationIds(),
     isLoading: true,
   });
 
@@ -25,6 +28,7 @@ export function useCompanySelectionState(): CompanySelectionState {
     setState({
       companyId: CompanySelectionStorage.getCompanyId(),
       organizationId: CompanySelectionStorage.getOrganizationId(),
+      organizerOrganizationIds: CompanySelectionStorage.getOrganizerOrganizationIds(),
       isLoading: false,
     });
 
@@ -33,6 +37,7 @@ export function useCompanySelectionState(): CompanySelectionState {
       setState({
         companyId: event.detail.companyId,
         organizationId: event.detail.organizationId,
+        organizerOrganizationIds: event.detail.organizerOrganizationIds ?? [],
         isLoading: false,
       });
     });

@@ -55,6 +55,8 @@ const DATE_ISO = 'yyyy-MM-dd';
 
 const todayIso = () => format(startOfDay(new Date()), DATE_ISO);
 
+const isDateAllowed = (date: string, originalDate?: string) => date === originalDate || date >= todayIso();
+
 const DEFAULT_PHONE_CODE = '+385';
 
 const CREATE_DEFAULT_STATUS: ApiUserReservationStatus = 'needsConfirmation';
@@ -109,7 +111,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 
 const BOUNDED_FIELDS = ['partySize', 'numberOfTables', 'amount', 'occasion'] as const;
 
-const makeSchema = (getLimits: () => FormLimits, getRules: () => ReservationTimeRules | null) =>
+const makeSchema = (getLimits: () => FormLimits, getRules: () => ReservationTimeRules | null, originalDate?: string) =>
   Yup.object().shape({
     firstName: Yup.string().trim().required('First name is required').max(40, 'First name must be 40 characters or fewer').default(''),
     lastName: Yup.string().trim().required('Last name is required').max(40, 'Last name must be 40 characters or fewer').default(''),
@@ -151,7 +153,7 @@ const makeSchema = (getLimits: () => FormLimits, getRules: () => ReservationTime
 
     date: Yup.string()
       .required('Date is required')
-      .test('not-past', 'Date cannot be in the past', (value) => !value || value >= todayIso())
+      .test('not-past', 'Date cannot be in the past', (value) => !value || isDateAllowed(value, originalDate))
       .default(''),
 
     startTime: Yup.string()
@@ -181,7 +183,7 @@ const makeSchema = (getLimits: () => FormLimits, getRules: () => ReservationTime
         if (conditionType !== 'minimumSpend' || minimumSpend === undefined) return true;
         if (value === undefined || Number.isNaN(value) || value >= minimumSpend) return true;
 
-        return this.createError({ message: `Amount must be at least ${minimumSpend} for this reservation type` });
+        return this.createError({ message: `Amount must be at least €${minimumSpend} for this reservation type` });
       }),
 
     occasion: Yup.string()
@@ -245,7 +247,8 @@ export const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
 
   const limitsRef = useRef<FormLimits>(NO_LIMITS);
   const rulesRef = useRef<ReservationTimeRules | null>(null);
-  const schema = useMemo(() => makeSchema(() => limitsRef.current, () => rulesRef.current), []);
+  const originalDate = reservation?.date;
+  const schema = useMemo(() => makeSchema(() => limitsRef.current, () => rulesRef.current, originalDate), [originalDate]);
 
   const methods = useForm<ReservationFormValues>({
     resolver: yupResolver(schema) as Resolver<ReservationFormValues>,
@@ -264,7 +267,11 @@ export const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
 
   const isTimeDisabled = !timeRules.slotsEnabled;
 
-  const guestLookup = useGuestLookup({ email: emailValue || '', enabled: open });
+  const guestLookup = useGuestLookup({
+    email: emailValue || '',
+    enabled: open,
+    companyOrganizer: companyId || undefined,
+  });
   const guestProfile = guestLookup.match?.profile ?? null;
 
   const selectedType = useMemo(
@@ -746,10 +753,12 @@ export const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                             mode="single"
                             weekStartsOn={1}
                             selected={field.value ? parseISO(field.value) : undefined}
-                            disabled={{ before: startOfDay(new Date()) }}
+                            disabled={(date) => !isDateAllowed(format(date, DATE_ISO), originalDate)}
                             onSelect={(date) => {
-                              if (!date || date < startOfDay(new Date())) return;
-                              field.onChange(format(date, DATE_ISO));
+                              if (!date) return;
+                              const dateIso = format(date, DATE_ISO);
+                              if (!isDateAllowed(dateIso, originalDate)) return;
+                              field.onChange(dateIso);
                               setDatePickerOpen(false);
                             }}
                           />
@@ -827,13 +836,13 @@ export const ReservationFormModal: React.FC<ReservationFormModalProps> = ({
                       name="amount"
                       type="number"
                       min={limits.minimumSpend ?? 0}
-                      label="Amount *"
-                      placeholder={limits.minimumSpend !== undefined ? `Min. ${limits.minimumSpend}` : 'e.g. 50'}
+                      label="Amount (€) *"
+                      placeholder={limits.minimumSpend !== undefined ? `Min. €${limits.minimumSpend}` : 'e.g. 50'}
                     />
                     <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">
                       {limits.minimumSpend !== undefined
-                        ? `Minimum spend must be at least ${limits.minimumSpend}.`
-                        : 'Minimum spend the guest agreed to.'}
+                        ? `Minimum spend must be at least €${limits.minimumSpend}.`
+                        : 'Minimum spend, in euros, the guest agreed to.'}
                     </p>
                   </div>
                 )}

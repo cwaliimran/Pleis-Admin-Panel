@@ -3,9 +3,11 @@
 import { cn } from '@/lib/utils';
 import { FC, ReactNode } from 'react';
 
+export type CustomBadgeVariant = 'success' | 'error' | 'info' | 'warning' | 'default';
+
 interface CustomBadgeProps {
   children: ReactNode;
-  variant?: 'success' | 'error' | 'info' | 'warning' | 'default';
+  variant?: CustomBadgeVariant;
   className?: string;
 }
 

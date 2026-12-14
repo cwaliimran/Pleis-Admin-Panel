@@ -2,6 +2,7 @@
 
 import { FC } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { formatActiveCurrency } from '@/utils/currency';
 
 interface PageProps {
   chartData: Array<{
@@ -24,8 +25,8 @@ const VisitorRegionV2: FC<PageProps> = ({ chartData, chartConfig }) => {
         <BarChart data={chartData} margin={{ top: 0, right: 30, left: 0, bottom: 0 }}>
           <CartesianGrid stroke="#ccc" strokeWidth={1} vertical={false} />
           <XAxis dataKey="month" axisLine={false} tickMargin={10} style={{ fontSize: '14px' }} />
-          <YAxis axisLine={false} className="text-[13px] font-bold" />
-          <Tooltip />
+          <YAxis axisLine={false} className="text-[13px] font-bold" tickFormatter={(value) => formatActiveCurrency(Number(value))} />
+          <Tooltip formatter={(value) => formatActiveCurrency(Number(value))} />
 
           {/* Fixed */}
           <Bar dataKey="fixed" fill={chartConfig.fixed.color} radius={[10, 10, 0, 0]} name={chartConfig.fixed.label} />

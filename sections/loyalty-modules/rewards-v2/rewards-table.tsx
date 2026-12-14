@@ -12,6 +12,7 @@ import { REWARDS_HEAD_LABEL } from './constants';
 import RewardsFilterSheet from './rewards-filter-sheet';
 import RewardsTableRow from './rewards-table-row';
 import { Reward, RewardSortKey, RewardSortOrder, RewardStatus, RewardType, RewardsMeta } from './types';
+import { useModuleLocked } from '@/hooks/useOrganizerModules';
 
 interface RewardsTableProps {
   data: Reward[];
@@ -62,6 +63,7 @@ export const RewardsTable: React.FC<RewardsTableProps> = ({
   onStatusChange,
   onResetFilters,
 }) => {
+  const createLocked = useModuleLocked('loyalty');
   const sortConfig: SortConfig = {
     key: sortBy || null,
     direction: sortOrder || null,
@@ -89,7 +91,7 @@ export const RewardsTable: React.FC<RewardsTableProps> = ({
         <h3 className="ml-2 text-xl font-semibold md:ml-0">Rewards</h3>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={onCreate} className="bg-primary hover:bg-primary h-9 cursor-pointer gap-1 rounded-full px-4 text-white">
+          <Button type="button" onClick={onCreate} disabled={createLocked} className="bg-primary hover:bg-primary h-9 cursor-pointer gap-1 rounded-full px-4 text-white">
             <Plus className="h-4 w-4" />
             Create Reward
           </Button>

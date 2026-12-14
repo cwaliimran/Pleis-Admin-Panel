@@ -2,18 +2,6 @@ import { FilterOption, FilterSectionDef, FilterValues } from './types';
 
 const ANY_OPTION = { value: 'any', label: 'Any' };
 
-const COMPANY_ORGANIZATIONS: Record<string, FilterOption[]> = {
-  'cabaret-grupa': [{ value: 'pleis-cabaret', label: 'PLEIS Cabaret' }],
-  'nokturno-ugostiteljstvo': [{ value: 'nokturno', label: 'Nokturno' }],
-  'alcatraz-events': [{ value: 'alcatraz-zagreb', label: 'Alcatraz Zagreb' }],
-};
-
-const ORGANIZATION_VENUES: Record<string, FilterOption[]> = {
-  'pleis-cabaret': [{ value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva' }],
-  nokturno: [{ value: 'nokturno-jarun', label: 'Nokturno — Jarun' }],
-  'alcatraz-zagreb': [{ value: 'alcatraz-centar', label: 'Alcatraz — Centar' }],
-};
-
 const isAny = (value: FilterValues[string]): boolean => !value || value === 'any';
 const isYes = (value: FilterValues[string]): boolean => value === 'yes';
 
@@ -28,12 +16,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         type: 'select',
         superAdminOnly: true,
         resets: ['organization', 'venue'],
-        options: [
-          ANY_OPTION,
-          { value: 'cabaret-grupa', label: 'Cabaret Grupa d.o.o.' },
-          { value: 'nokturno-ugostiteljstvo', label: 'Nokturno Ugostiteljstvo d.o.o.' },
-          { value: 'alcatraz-events', label: 'Alcatraz Events j.d.o.o.' },
-        ],
+        options: [ANY_OPTION],
       },
       {
         id: 'organization',
@@ -41,32 +24,26 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         type: 'select',
         resets: ['venue'],
         disabledWhen: (values) => isAny(values.company),
-        optionsFor: (values) => [ANY_OPTION, ...(COMPANY_ORGANIZATIONS[values.company as string] || [])],
+        options: [ANY_OPTION],
       },
       {
         id: 'venue',
         label: 'Venue · scan venue',
         type: 'select',
         disabledWhen: (values) => isAny(values.organization),
-        optionsFor: (values) => [ANY_OPTION, ...(ORGANIZATION_VENUES[values.organization as string] || [])],
+        options: [ANY_OPTION],
       },
       {
         id: 'event',
         label: 'Event',
         type: 'select',
-        options: [
-          ANY_OPTION,
-          { value: 'nokturno-opening', label: 'Nokturno Opening' },
-          { value: 'ljetna-terasa-live', label: 'Ljetna Terasa Live' },
-          { value: 'cabaret-noir', label: 'Cabaret Noir' },
-          { value: 'cabaret-season-2026', label: 'Cabaret Season 2026' },
-        ],
+        options: [ANY_OPTION],
       },
       {
         id: 'ticketType',
         label: 'Ticket type',
         type: 'select',
-        options: [ANY_OPTION, { value: 'standard', label: 'Standard ulaznica' }, { value: 'vip', label: 'VIP ulaznica' }, { value: 'season_pass', label: 'Season pass' }],
+        options: [ANY_OPTION],
       },
       { id: 'eventDate', label: 'Event date', type: 'date-range' },
     ],
@@ -113,7 +90,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
           { value: 'gift', label: 'gift' },
         ],
       },
-      { id: 'hasTransaction', label: 'Has a transaction', type: 'tristate', helperText: 'No isolates free gift rows.' },
+      { id: 'hasTransaction', label: 'Has a transaction', type: 'tristate' },
       { id: 'ownershipChanged', label: 'Ownership changed', type: 'tristate' },
       { id: 'fastTrack', label: 'Fast track', type: 'tristate' },
       {
@@ -142,7 +119,6 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'usesRemaining',
         label: 'Uses remaining',
         type: 'range',
-        helperText: 'Only meaningful on repeatable tickets.',
         disabledWhen: (values) => !isYes(values.repeatable),
         disabledHelperText: 'Disabled — set Repeatable to Yes first.',
       },
@@ -182,13 +158,23 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'scannedVia',
         label: 'Scanned via',
         type: 'select',
-        options: [ANY_OPTION, { value: 'mobile_staff_app', label: 'Mobile staff app' }, { value: 'gate_scanner', label: 'Gate scanner' }, { value: 'self_scan', label: 'Self-scan via app' }],
+        options: [
+          ANY_OPTION,
+          { value: 'mobile_staff_app', label: 'Mobile staff app' },
+          { value: 'gate_scanner', label: 'Gate scanner' },
+          { value: 'self_scan', label: 'Self-scan via app' },
+        ],
       },
       {
         id: 'scanVenue',
         label: 'Scan venue',
         type: 'select',
-        options: [ANY_OPTION, { value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva' }, { value: 'nokturno-jarun', label: 'Nokturno — Jarun' }, { value: 'alcatraz-centar', label: 'Alcatraz — Centar' }],
+        options: [
+          ANY_OPTION,
+          { value: 'pleis-cabaret-tkalciceva', label: 'PLEIS Cabaret — Tkalčićeva' },
+          { value: 'nokturno-jarun', label: 'Nokturno — Jarun' },
+          { value: 'alcatraz-centar', label: 'Alcatraz — Centar' },
+        ],
       },
       { id: 'scanTime', label: 'Scan time', type: 'date-range' },
     ],
@@ -199,7 +185,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
     fields: [
       { id: 'basePrice', label: 'Base price', type: 'range', unit: 'EUR' },
       { id: 'pricePaid', label: 'Price paid', type: 'range', unit: 'EUR' },
-      { id: 'discounted', label: 'Discounted', type: 'tristate', helperText: 'Base price differs from the price paid.' },
+      { id: 'discounted', label: 'Discounted', type: 'tristate' },
       { id: 'fastTrackFee', label: 'Fast track fee', type: 'range', unit: 'EUR' },
       { id: 'serviceFee', label: 'Service fee', type: 'range', unit: 'EUR', superAdminOnly: true },
       { id: 'transferFee', label: 'Transfer fee', type: 'range', unit: 'EUR' },
@@ -238,7 +224,6 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         label: 'Invoice pair',
         type: 'select',
         options: [ANY_OPTION, { value: 'complete', label: 'Complete' }, { value: 'incomplete', label: 'Incomplete' }],
-        helperText: 'A ticket purchase always produces two invoices. An organizer counts only the invoice they can see.',
       },
       {
         id: 'invoiceRole',
@@ -266,7 +251,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
       { id: 'missingFiscalNumber', label: 'Missing fiscal number', type: 'tristate' },
       { id: 'billkoErrors', label: 'Billko errors', type: 'tristate' },
       { id: 'hasStorno', label: 'Has storno', type: 'tristate' },
-      { id: 'eventEnded', label: 'Event ended', type: 'tristate', helperText: 'Drives payout eligibility.' },
+      { id: 'eventEnded', label: 'Event ended', type: 'tristate' },
       {
         id: 'settlementStatus',
         label: 'Settlement status',
@@ -282,7 +267,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'batch',
         label: 'Batch',
         type: 'select',
-        options: [ANY_OPTION, { value: 'PB-2026-06-30', label: 'PB-2026-06-30' }, { value: 'not-in-a-batch', label: 'Not in a batch' }],
+        options: [ANY_OPTION, { value: 'not-in-a-batch', label: 'Not in a batch' }],
       },
     ],
   },
@@ -291,3 +276,39 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
 export const isSectionDisabled = (section: FilterSectionDef, values: FilterValues): boolean => Boolean(section.disabledWhen?.(values));
 
 export const getFieldById = (id: string) => FILTER_SECTIONS.flatMap((section) => section.fields).find((field) => field.id === id);
+
+/** Live option lists from the API (scope, events, ticket types), keyed by field id. */
+export type FilterFacets = Record<string, (FilterOption & { companyId?: string })[] | undefined>;
+
+/**
+ * The sections the panel shows: live options, and the organizer visibility
+ * (#8: no superadmin-only section, field or option; organizations are their own).
+ */
+// The company is picked in the page header, so the panel has no Company field and
+// Organization lists the organizations of the header scope.
+export const getTicketSections = (isOrganizer: boolean, facets?: FilterFacets): FilterSectionDef[] =>
+  FILTER_SECTIONS.filter((section) => !(isOrganizer && section.superAdminOnly)).map((section) => ({
+    ...section,
+    fields: section.fields
+      .filter((field) => field.id !== 'company' && !(isOrganizer && field.superAdminOnly))
+      .map((field) => {
+        const options = field.options?.filter((option) => !(isOrganizer && option.superAdminOnly));
+        if (field.id === 'organization') {
+          return {
+            ...field,
+            options: undefined,
+            disabledWhen: undefined,
+            optionsFor: () => [ANY_OPTION, ...(facets?.organization ?? [])],
+          };
+        }
+        if (field.id === 'venue') {
+          return {
+            ...field,
+            options: undefined,
+            optionsFor: (values: FilterValues) => [ANY_OPTION, ...(facets?.venue ?? []).filter((option) => option.value === values.organization)],
+          };
+        }
+        const live = facets?.[field.id];
+        return { ...field, options: live ? [ANY_OPTION, ...live] : options };
+      }),
+  }));

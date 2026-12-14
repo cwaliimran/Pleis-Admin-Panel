@@ -1,103 +1,223 @@
 'use client';
 
-import { Dialog, DialogContent, DialogHeader, DialogOverlay, DialogTitle } from '@/components/ui/dialog';
-import { FC } from 'react';
-import { DocumentCard, InfoLine, PaymentAttemptRow, SectionHeading } from '../table/detail-parts';
+import CustomBadge from '@/components/ui/custom-badge';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FC, useRef } from 'react';
+import { CATEGORY_CONFIG } from '../../config/config';
 import { formatEuro, formatPercent, formatSignedEuro } from '../../forms/format';
 import { Transaction, TransactionDocument } from '../../types/types';
+import { FiscalizationCell, SettlementCell } from '../table/cell-parts';
+import { DetailSection, InfoLine, PaymentAttemptRow } from '../table/detail-parts';
+import TransactionDocuments from '../table/transaction-documents';
+import { CostRowSection, OrderSection, RefundRows, ReservationSection, ReverseSection } from './transaction-content';
 
 interface TransactionDetailModalProps {
   open: boolean;
   onClose: () => void;
   transaction: Transaction | null;
-  /** Opens the PDF in a new tab (view) or saves it (download). */
+  isOrganizer: boolean;
+  showDocuments: boolean;
   onOpenDocument: (document: TransactionDocument, mode: 'view' | 'download') => void;
+  /** Authenticated fetch against the API base (documents list, resend). */
+  apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
-const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose, transaction, onOpenDocument }) => {
+const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose, transaction, isOrganizer, showDocuments, onOpenDocument, apiFetch }) => {
+  const documentsRef = useRef<HTMLDivElement>(null);
   if (!transaction) return null;
 
-  const { moneySplit, parties, settlement, fiscalization, paymentAttempts } = transaction.detail;
+  const { moneySplit, parties, settlement, fiscalization, paymentAttempts, refund, linkedRows, content, reverse, refunds } = transaction.detail;
+  const moduleLabel = CATEGORY_CONFIG[transaction.category].label;
+  // Rows already shown as refunds are not repeated under "Linked rows".
+  const refundIds = new Set([...(refunds ?? []).map((row) => row.id), reverse?.reversesEntryId].filter(Boolean));
+  const otherLinked = (linkedRows ?? []).filter((linked) => !refundIds.has(linked.id));
+  const refundPrefix = reverse ? 'Refund · ' : '';
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogOverlay className="bg-opacity-30 fixed inset-0">
-        <DialogContent
-          aria-describedby={undefined}
-          className="dark:bg-secondary mx-auto flex max-h-[90vh] w-full flex-col overflow-hidden md:max-w-[700px]!"
-        >
-          <DialogHeader className="shrink-0 border-b pb-3 dark:border-gray-700">
-            <DialogTitle>Transaction {transaction.transactionId}</DialogTitle>
-            <p className="text-muted-foreground text-sm">
-              {transaction.subtype} · {transaction.capturedAt || 'Not captured'} · {transaction.organization || transaction.user?.name || '—'}
-            </p>
-          </DialogHeader>
+      <DialogContent
+        className="dark:bg-secondary flex max-h-[90dvh] min-w-0 flex-col gap-0 overflow-hidden p-0 sm:max-w-[760px]"
+        onOpenAutoFocus={(event) => {
+          if (showDocuments && documentsRef.current) {
+            event.preventDefault();
+            documentsRef.current.focus();
+          }
+        }}
+      >
+        <DialogHeader className="shrink-0 border-b px-5 py-4 pr-14 text-left sm:px-6 sm:pr-14">
+          <DialogTitle className="[overflow-wrap:anywhere]">Transaction {transaction.transactionId}</DialogTitle>
+          <DialogDescription>{[moduleLabel, transaction.capturedAt, transaction.organization].filter(Boolean).join(' · ')}</DialogDescription>
+        </DialogHeader>
 
-          <div className="flex-1 space-y-6 overflow-y-auto px-1 py-4">
-            <section>
-              <SectionHeading title="Money split" />
-              <InfoLine label="Gross (received)" value={formatEuro(moneySplit.gross)} />
-              {moneySplit.commissionRate !== null && (
+        <div className="min-h-0 flex-1 divide-y overflow-y-auto px-5 sm:px-6">
+          {content?.kind === 'cost' && <CostRowSection content={content} />}
+          {content?.kind === 'order' && <OrderSection content={content} refund={!!reverse || transaction.status === 'refunded'} />}
+          {content?.kind === 'reservation' && <ReservationSection content={content} refund={!!reverse || transaction.status === 'refunded'} />}
+          <DetailSection title={transaction.event ? `${refundPrefix}Event and tickets` : content ? 'Reference' : moduleLabel}>
+            {transaction.event ? (
+              <>
+                <InfoLine label="Event" value={transaction.event.name} />
+                <InfoLine label="Venue" value={transaction.event.venue} />
+                <InfoLine label="Starts" value={transaction.event.startsAt} />
+                <InfoLine label="Ends" value={transaction.event.endsAt} />
+                {transaction.event.tickets.map((ticket, index) => (
+                  <div key={ticket.id || `${ticket.code}-${index}`} className="bg-muted/30 mt-2 rounded-lg border p-3">
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                      {ticket.code} · {ticket.name}
+                      <CustomBadge variant={ticket.status === 'refunded' || reverse ? 'default' : 'success'}>{reverse ? 'refunded' : ticket.status}</CustomBadge>
+                    </div>
+                    <InfoLine label="Price paid" value={formatEuro(ticket.price)} />
+                    <InfoLine label="Service fee" value={formatEuro(ticket.serviceFee)} />
+                    <InfoLine label="VAT" value={ticket.vat} />
+                    <InfoLine label="Holder now" value={ticket.holder} />
+                    <InfoLine label="Ownership" value={ticket.ownership} />
+                    <InfoLine label="Scans" value={ticket.scans} />
+                    <InfoLine label="Resale protection" value={ticket.resaleProtection} />
+                  </div>
+                ))}
+                {transaction.event.tickets.length === 0 && <InfoLine label="Tickets" value="No ticket records found for this order" />}
+              </>
+            ) : (
+              <InfoLine label="Description" value={transaction.description || transaction.subtype?.replaceAll('_', ' ')} />
+            )}
+            <InfoLine label="Reference" value={transaction.reference} />
+          </DetailSection>
+
+          <DetailSection title="Buyer and billing">
+            <InfoLine label="Billing type" value={transaction.billing?.type} />
+            <InfoLine
+              label={transaction.billing?.type === 'Company' ? 'Company' : 'Name'}
+              value={transaction.billing?.name || parties.buyer.name || transaction.user?.name || 'Guest'}
+            />
+            <InfoLine label="OIB" value={transaction.billing?.oib} />
+            <InfoLine label="Billing contact" value={parties.buyer.subtitle || transaction.user?.email} />
+            <InfoLine label="Address" value={transaction.billing?.address} />
+            <InfoLine label="Language" value={transaction.billing?.language} />
+            <InfoLine label="Source" value={transaction.billing?.source} />
+          </DetailSection>
+
+          <DetailSection title="Payment">
+            <InfoLine label="Payment method" value={transaction.paymentMethod} />
+            <InfoLine label="Card / channel" value={transaction.paymentSubNote} />
+            <InfoLine label="Settlement track" value={settlement.track} />
+            <InfoLine label="Captured" value={transaction.capturedAt || '—'} />
+          </DetailSection>
+
+          <DetailSection title="Money split">
+            <InfoLine label="Gross" value={formatEuro(moneySplit.gross)} />
+            {moneySplit.tipAmount != null && <InfoLine label="Tip" value={formatEuro(moneySplit.tipAmount)} />}
+            {moneySplit.voucherAmount != null && <InfoLine label="Voucher applied" value={formatSignedEuro(-moneySplit.voucherAmount)} />}
+            {moneySplit.capturedAmount != null && moneySplit.capturedAmount !== moneySplit.gross && (
+              <InfoLine label="Captured" value={formatEuro(moneySplit.capturedAmount)} />
+            )}
+            {moneySplit.commissionAmount != null && (
+              <InfoLine
+                label="Commission"
+                value={[formatEuro(moneySplit.commissionAmount), moneySplit.commissionRate != null && formatPercent(moneySplit.commissionRate)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            )}
+            {moneySplit.refundProcessingFeeAmount != null && (
+              <InfoLine label="Processing fee of the refund · organizer" value={formatEuro(moneySplit.refundProcessingFeeAmount)} />
+            )}
+            {moneySplit.cancelFeeAmount != null && (
+              <InfoLine label="Cancel fee · kept from the guest" value={formatEuro(moneySplit.cancelFeeAmount)} />
+            )}
+            {!isOrganizer && (
+              <>
+                {moneySplit.processingFeeAmount != null && (
+                  <InfoLine
+                    label="Processing fee"
+                    value={[formatEuro(moneySplit.processingFeeAmount), moneySplit.processingFeeRate != null && formatPercent(moneySplit.processingFeeRate)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  />
+                )}
+                {moneySplit.serviceFeeAmount != null && <InfoLine label="Service fee" value={formatEuro(moneySplit.serviceFeeAmount)} />}
+                {moneySplit.gatewayCostAmount != null && <InfoLine label="Gateway cost" value={formatSignedEuro(moneySplit.gatewayCostAmount)} />}
+                {moneySplit.pleisNet != null && <InfoLine label="Pleis net" value={formatEuro(moneySplit.pleisNet)} />}
+              </>
+            )}
+            <InfoLine label="Organizer net" value={formatEuro(moneySplit.organizerNet)} />
+          </DetailSection>
+
+          <DetailSection title="Parties">
+            <InfoLine label="Buyer" value={[parties.buyer.name, parties.buyer.subtitle].filter(Boolean).join(' · ')} />
+            {parties.organizer && (
+              <InfoLine label="Organizer (seller)" value={[parties.organizer.name, parties.organizer.subtitle].filter(Boolean).join(' · ')} />
+            )}
+            <InfoLine label="Pleis (collector)" value={[parties.pleis.name, parties.pleis.subtitle].filter(Boolean).join(' · ')} />
+          </DetailSection>
+
+          <DetailSection title="Settlement">
+            <InfoLine label="Track" value={settlement.track} />
+            <InfoLine label="Status" value={<SettlementCell status={settlement.status} />} />
+            <InfoLine label="Batch" value={settlement.batch} />
+            <InfoLine label="Eligibility" value={settlement.eligibility} />
+          </DetailSection>
+
+          <DetailSection title="Fiscalization and documents">
+            <InfoLine label="Fiscalization" value={<FiscalizationCell status={fiscalization.status} />} />
+            <InfoLine label="Document status" value={fiscalization.documentStatus} />
+            <div ref={documentsRef} tabIndex={-1} role="group" aria-label="Transaction documents">
+              <TransactionDocuments
+                entryId={transaction.ledgerEntryId || transaction.id}
+                prefix={isOrganizer ? 'organizer' : 'admin'}
+                apiFetch={apiFetch}
+                onOpenDocument={onOpenDocument}
+                fallback={fiscalization.documents}
+              />
+            </div>
+          </DetailSection>
+
+          {reverse && <ReverseSection reverse={reverse} isOrganizer={isOrganizer} />}
+
+          {!reverse && content?.kind !== 'cost' && transaction.status !== 'failed' && (
+            <DetailSection title="Refund">
+              <InfoLine
+                label="Status"
+                value={
+                  transaction.status === 'refunded'
+                    ? 'Refunded'
+                    : refund?.refundedAmount
+                      ? `Refunded ${formatEuro(refund.refundedAmount)} of ${formatEuro(moneySplit.capturedAmount ?? moneySplit.gross)}`
+                      : 'Not refunded'
+                }
+              />
+              {!!refund?.pendingAmount && <InfoLine label="Pending at Monri" value={formatEuro(refund.pendingAmount)} />}
+              <InfoLine label="Caused by" value={refund?.causedBy ?? undefined} />
+              <InfoLine label="Reason" value={refund?.reasonCode?.replaceAll('_', ' ')} />
+              <InfoLine label="Refund ID" value={refund?.number ?? undefined} />
+              {!!refunds?.length && <RefundRows refunds={refunds} />}
+            </DetailSection>
+          )}
+
+          {!!otherLinked.length && (
+            <DetailSection title="Linked rows">
+              {otherLinked.map((linked) => (
                 <InfoLine
-                  label="Commission rate"
-                  value={
-                    moneySplit.commissionAmount !== null
-                      ? `${formatPercent(moneySplit.commissionRate)} · ${formatEuro(moneySplit.commissionAmount)}`
-                      : formatPercent(moneySplit.commissionRate)
-                  }
+                  key={linked.id}
+                  label={linked.transactionType?.replaceAll('_', ' ') || 'Row'}
+                  value={[formatEuro(linked.amount), linked.organizerNet != null && `organizer ${formatSignedEuro(linked.organizerNet)}`, linked.status]
+                    .filter(Boolean)
+                    .join(' · ')}
                 />
-              )}
-              <InfoLine label="Organizer net" value={formatEuro(moneySplit.organizerNet)} />
-              {moneySplit.serviceFeeLabel && <InfoLine label={moneySplit.serviceFeeLabel} value={formatEuro(moneySplit.serviceFeeAmount)} />}
-              {moneySplit.gatewayCostLabel && <InfoLine label={moneySplit.gatewayCostLabel} value={formatSignedEuro(moneySplit.gatewayCostAmount)} />}
-              {moneySplit.pleisNet != null && <InfoLine label="Pleis net" value={formatEuro(moneySplit.pleisNet)} />}
-            </section>
+              ))}
+            </DetailSection>
+          )}
 
-            <section>
-              <SectionHeading title="Parties" />
-              <InfoLine label="Buyer" value={`${parties.buyer.name} · ${parties.buyer.subtitle}`} />
-              {parties.organizer && <InfoLine label="Organizer (seller)" value={`${parties.organizer.name} · ${parties.organizer.subtitle}`} />}
-              <InfoLine label="Pleis (collector)" value={`${parties.pleis.name} · ${parties.pleis.subtitle}`} />
-            </section>
-
-            <section>
-              <SectionHeading title="Settlement" />
-              <InfoLine label="Track" value={settlement.track} />
-              <InfoLine label="Status" value={settlement.status || '—'} />
-              <InfoLine label="Batch" value={settlement.batch} />
-              <InfoLine label="Eligibility" value={settlement.eligibility} />
-            </section>
-
-            <section>
-              <SectionHeading title="Fiscalization & documents" />
-              <InfoLine label="Fiscalization" value={fiscalization.status || '—'} />
-              <InfoLine label="Document status" value={fiscalization.documentStatus} />
-
-              {fiscalization.documents.length > 0 && (
-                <div className="mt-3 space-y-2">
-                  {fiscalization.documents.map((document, idx) => (
-                    <DocumentCard
-                      key={`${document.code}-${idx}`}
-                      document={document}
-                      onView={() => onOpenDocument(document, 'view')}
-                      onDownload={() => onOpenDocument(document, 'download')}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-
-            <section>
-              <SectionHeading title="Payment attempts" />
+          {paymentAttempts.length > 0 && (
+            <DetailSection title="Payment attempts">
               <div className="space-y-2">
                 {paymentAttempts.map((attempt) => (
                   <PaymentAttemptRow key={attempt.index} attempt={attempt} />
                 ))}
               </div>
-            </section>
-          </div>
-        </DialogContent>
-      </DialogOverlay>
+            </DetailSection>
+          )}
+        </div>
+      </DialogContent>
     </Dialog>
   );
 };

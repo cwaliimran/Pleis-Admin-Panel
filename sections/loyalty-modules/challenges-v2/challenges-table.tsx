@@ -12,6 +12,7 @@ import ChallengesFilterSheet from './components/challenges-filter-sheet';
 import ChallengesTableRow from './challenges-table-row';
 import { CHALLENGES_HEAD_LABEL } from './constants';
 import { Challenge, ChallengeRewardType, ChallengeSortKey, ChallengeSortOrder, ChallengeStatus, ChallengeTaskType, ChallengesMeta } from './types';
+import { useModuleLocked } from '@/hooks/useOrganizerModules';
 
 interface ChallengesTableProps {
   data: Challenge[];
@@ -64,6 +65,7 @@ export const ChallengesTable: React.FC<ChallengesTableProps> = ({
   onStatusChange,
   onResetFilters,
 }) => {
+  const createLocked = useModuleLocked('loyalty');
   const sortConfig: SortConfig = {
     key: sortBy || null,
     direction: sortOrder || null,
@@ -92,7 +94,7 @@ export const ChallengesTable: React.FC<ChallengesTableProps> = ({
         <h3 className="ml-2 text-xl font-semibold md:ml-0">Challenges</h3>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={onCreate} className="bg-primary hover:bg-primary h-9 cursor-pointer gap-1 rounded-full px-4 text-white">
+          <Button type="button" onClick={onCreate} disabled={createLocked} className="bg-primary hover:bg-primary h-9 cursor-pointer gap-1 rounded-full px-4 text-white">
             <Plus className="h-4 w-4" />
             Create Challenge
           </Button>

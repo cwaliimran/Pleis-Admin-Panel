@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import LoyaltyTableRow from "./loyaltyTableRow2";
 import { useGetReservationTransactionsQuery } from "@/store/Reducer/reservations-api";
 import type { AnalyticsScope } from '@/sections/analytics-scope/analytics-scope-bar';
+import { formatActiveCurrency } from '@/utils/currency';
 
 const ticketTypeLabelMap: Record<string, string> = {
   vipEventPass: "VIP",
@@ -140,7 +141,7 @@ const ReservationList = ({ scope = {} }: { userType?: string; scope?: AnalyticsS
       reservationType: item.reservation?.reservationType || "-",
       timeslot: handleTimeslot(item),
       tickets: mappedTickets,
-      amount: `€${item.amount || 0}`,
+      amount: formatActiveCurrency(item.amount),
       paymentStatus: item.paymentStatus || "-",
       confirmation: item.reservation?.status || "-",
       primaryStaffName: recentStaffName,

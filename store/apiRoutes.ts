@@ -93,10 +93,7 @@ export const API_ROUTES = {
   ORGANIZER_GIVEAWAYS_EVENTS: `/organizer/giveaways/events`,
   ORGANIZER_GIVEAWAYS_EVENTS_TICKETS: `/organizer/giveaways/tickets`,
 
-  GET_ORGANIZER_SUBSCRIPTION: `/organizer/subscriptions`,
-  GET_ORGANIZER_OWN_SUBSCRIPTION: `/organizer/subscriptions/user`,
   MONRI_WEB_PAY_SESSION: `/app/payments/monri/web-pay-session`,
-  // UPDATE_ORGANIZER_SUBSCRIPTION_BY_ID: (id: string) => `/organizer/subscriptions/${id}`,
 
   // ── ADMIN ROUTES ─────────────────────────────────
 
@@ -234,12 +231,7 @@ export const API_ROUTES = {
   ADMIN_GIVEAWAYS_BY_ID: (id: string) => `/admin/giveaways/${id}`,
   ADMIN_GIVEAWAYS_EVENTS: `/admin/giveaways/events`,
 
-  ADMIN_USERS_SUBSCRIPTION: `/admin/subscriptions/users`,
-  ADMIN_DELETE_USERS_SUBSCRIPTION_BY_ID: (id: string) => `/admin/subscriptions/${id}`,
-  ADMIN_UPDATE_USERS_SUBSCRIPTION_BY_ID: (userId: string) => `/admin/subscriptions/users/${userId}`,
 
-  ADMIN_SUBSCRIPTION_PRICING: `/admin/subscriptions`,
-  ADMIN_UPDATE_SUBSCRIPTION_PRICING_BY_ID: (id: string) => `/admin/subscriptions/${id}`,
 
   ADMIN_DASHBOARD: `/admin/dashboard`,
   ADMIN_LOYALTY_DASHBOARD: `/admin/loyalty/dashboard`,
@@ -543,6 +535,19 @@ export const API_ROUTES = {
   TRANSACTION_LEDGER: (isAdmin: boolean) => (isAdmin ? '/admin/transaction-ledger' : '/organizer/transaction-ledger'),
   TRANSACTION_LEDGER_EXPORT: (isAdmin: boolean) => (isAdmin ? '/admin/transaction-ledger/export' : '/organizer/transaction-ledger/export'),
   TRANSACTION_LEDGER_EXCLUDE: (entryId: string) => `/admin/payouts/ledger-entries/${entryId}/exclude`,
+  // Refunds through Monri v1.9 (refund dialog on the transaction list).
+  REFUNDS: (isAdmin: boolean) => (isAdmin ? '/admin/refunds' : '/organizer/refunds'),
+  REFUND_CONTEXT: (isAdmin: boolean) => (isAdmin ? '/admin/refunds/context' : '/organizer/refunds/context'),
+  REFUND_CHARGEBACK: '/admin/refunds/chargeback',
+  REFUND_PREVIEW: (isAdmin: boolean) => (isAdmin ? '/admin/refunds/preview' : '/organizer/refunds/preview'),
+  EVENT_CANCEL_PREVIEW: (isAdmin: boolean, id: string) => (isAdmin ? `/admin/events/${id}/cancel-preview` : `/organizer/events/${id}/cancel-preview`),
+  EVENT_CANCEL: (isAdmin: boolean, id: string) => (isAdmin ? `/admin/events/${id}/cancel` : `/organizer/events/${id}/cancel`),
+  RESERVATION_CANCEL_PREVIEW: (isAdmin: boolean, id: string) =>
+    isAdmin ? `/admin/reservations/${id}/cancel-preview` : `/organizer/reservations/${id}/cancel-preview`,
+  /** Module pages (#2): ordering | reservations | ticketing | subscriptions */
+  MODULE_HISTORY: (isAdmin: boolean, module: string) => `/${isAdmin ? 'admin' : 'organizer'}/module-history/${module}`,
+  MODULE_HISTORY_EXPORT: (isAdmin: boolean, module: string) => `/${isAdmin ? 'admin' : 'organizer'}/module-history/${module}/export`,
+  MODULE_HISTORY_FACETS: (isAdmin: boolean, module: string) => `/${isAdmin ? 'admin' : 'organizer'}/module-history/${module}/facets`,
 
   ORGANIZER_ORGANIZATION_ANALYTICS: `/organizer/organizations-analytics/`,
   ADMIN_ORGANIZATION_ANALYTICS: `/admin/organizations-analytics/`,
@@ -660,11 +665,15 @@ export const API_ROUTES = {
   ADMIN_USER_LIST_BY_ID: (id: string) => `/admin/users/${id}`,
   ADMIN_PENDING_USER_LIST_BY_ID: (id: string) => `/admin/users/${id}`,
   ADMIN_USER_DETAILS: `/admin/users/details`,
+  ADMIN_USER_COMPANY_STATUS: (userId: string, companyOrganizer: string) =>
+    `/admin/users/company-status/${userId}/${companyOrganizer}`,
 
   ORGANIZER_USER_LIST: `/organizer/users`,
   ORGANIZER_USER_LIST_BY_ID: (id: string) => `/organizer/users/${id}`,
   ORGANIZER_PENDING_USER_LIST_BY_ID: (id: string) => `/organizer/users/${id}`,
   ORGANIZER_USER_DETAILS: `/organizer/users/details`,
+  ORGANIZER_USER_COMPANY_STATUS: (userId: string, companyOrganizer: string) =>
+    `/organizer/users/company-status/${userId}/${companyOrganizer}`,
 
   // ── FEED CONFIG ───────────────────────────────────
   QUICK_ACTION_CONFIG: `/admin/feed-config/quick-action`,

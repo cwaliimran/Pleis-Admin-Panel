@@ -7,6 +7,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import React, { useEffect, useState } from 'react';
+import { useGetOrderRejectPreviewV2Query } from '@/store/Reducer/order-management-v2-api';
+import { refusalMessage } from '@/sections/transactions/transaction-history-v2/components/modals/refund-messages';
 import { DESTRUCTIVE_ACTION_COPY, REJECTION_REASON_OPTIONS } from './constants';
 import { DestructiveActionPayload, DestructiveActionType, Order, RejectionReason } from './types';
 
@@ -24,6 +26,15 @@ export const OrderActionModal: React.FC<OrderActionModalProps> = ({ open, action
   const [note, setNote] = useState('');
 
   const copy = DESTRUCTIVE_ACTION_COPY[action];
+  // A paid order is refunded through Monri when rejected or cancelled; show the amounts first.
+  const isPaid = order?.paymentStatus === 'paid';
+  const { data: refundPreview, isFetching: loadingRefund } = useGetOrderRejectPreviewV2Query(
+    { id: order?.id || '' },
+    { skip: !open || !order?.id || !isPaid, refetchOnMountOrArgChange: true }
+  );
+  const refund = isPaid && refundPreview?.applies ? refundPreview : null;
+  const refundBlocked = Boolean(refund?.refused);
+  const eur = (cents?: number) => `€${((cents || 0) / 100).toFixed(2)}`;
 
   useEffect(() => {
     if (!open) return;
@@ -40,13 +51,28 @@ export const OrderActionModal: React.FC<OrderActionModalProps> = ({ open, action
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent aria-describedby={undefined} className="w-full max-w-md gap-0 p-0 dark:bg-[#222121]">
         <DialogHeader className="border-b border-gray-200 px-6 py-4 dark:border-gray-800">
-          <DialogTitle className="text-lg font-bold">{copy.title}</DialogTitle>
+          <DialogTitle className="text-lg font-bold">
+            {refund ? (action === 'reject' ? 'Reject this paid order?' : 'Cancel this paid order?') : copy.title}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="max-h-[65vh] overflow-y-auto px-6 py-5">
           <p className="mb-5 text-sm leading-relaxed text-gray-600 dark:text-gray-400">
             Order <span className="font-bold text-gray-900 dark:text-gray-100">#{order?.orderNumber}</span> {copy.lead}
           </p>
+
+          {isPaid && loadingRefund && <p className="mb-4 text-sm text-gray-500">Checking the refund…</p>}
+          {refund && !refundBlocked && (
+            <div className="mb-5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+              The guest gets {eur(refund.guestGetsCents)} back. You pay the processing fees of {eur(refund.processingFeesCents)}.
+              {(refund.voucherReleasedCents || 0) > 0 && ` ${eur(refund.voucherReleasedCents)} goes back to the guest's voucher.`}
+            </div>
+          )}
+          {refund && refundBlocked && (
+            <div className="mb-5 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+              This paid order cannot be refunded now: {refusalMessage(refund.refused?.code)}
+            </div>
+          )}
 
           <div className="mb-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
             Reason <span className="font-normal text-gray-500 dark:text-gray-400">· required</span>
@@ -100,7 +126,7 @@ export const OrderActionModal: React.FC<OrderActionModalProps> = ({ open, action
             <Button
               type="button"
               onClick={handleConfirm}
-              disabled={!reason}
+              disabled={!reason || refundBlocked || (isPaid && loadingRefund)}
               className="cursor-pointer bg-red-500 font-semibold text-white hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {copy.confirmLabel}

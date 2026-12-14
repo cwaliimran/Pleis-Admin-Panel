@@ -11,11 +11,11 @@ import { formatDate } from '@/utils/format-time';
 import { showError, showSuccess } from '@/utils/toast';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { format } from 'date-fns';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import * as Yup from 'yup';
 import { getOrgId } from './menulist-utils';
-import { MenuItemFormValues, MenuItemModalProps } from './types';
+import { MenuItemFormValues, MenuItemModalProps, MenuStatus } from './types';
 
 const defaultValues: MenuItemFormValues = {
   title: '',
@@ -25,7 +25,12 @@ const defaultValues: MenuItemFormValues = {
   status: 'draft',
 };
 
-const STATUS_OPTIONS = [
+const CREATE_STATUS_OPTIONS: { value: MenuStatus; label: string }[] = [
+  { value: 'draft', label: 'Draft' },
+  { value: 'inactive', label: 'Inactive' },
+];
+
+const EDIT_STATUS_OPTIONS: { value: MenuStatus; label: string }[] = [
   { value: 'draft', label: 'Draft' },
   { value: 'active', label: 'Active' },
   { value: 'inactive', label: 'Inactive' },
@@ -44,11 +49,26 @@ const isFutureDate = (value?: Date | string | null) => {
   return selected.getTime() > today.getTime();
 };
 
+const isPastDate = (value?: Date | string | null) => {
+  if (!value) return false;
+
+  const selected = new Date(value);
+  if (isNaN(selected.getTime())) return false;
+
+  selected.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  return selected.getTime() < today.getTime();
+};
+
 const schema = Yup.object().shape({
   title: Yup.string().required('Name is required'),
   description: Yup.string().optional(),
   organization: Yup.string().required('Organization is required'),
-  validFrom: Yup.date().required('Valid from date is required'),
+  validFrom: Yup.date()
+    .required('Valid from date is required')
+    .test('not-past', 'Valid from cannot be in the past', (value) => !isPastDate(value)),
   status: Yup.mixed<'draft' | 'active' | 'inactive'>()
     .oneOf(['draft', 'active', 'inactive'])
     .required('Status is required')
@@ -81,7 +101,13 @@ const MenuItemModal = ({
 
   const validFrom = watch('validFrom');
   const startsInFuture = isFutureDate(validFrom);
-  const statusOptions = startsInFuture ? STATUS_OPTIONS.filter((option) => option.value !== 'active') : STATUS_OPTIONS;
+
+  // Create: Active is never offered — only Draft / Inactive. Edit: Active allowed unless the
+  // start date is still in the future (auto-activation is for Inactive only).
+  const statusOptions = useMemo(() => {
+    if (!isEdit) return CREATE_STATUS_OPTIONS;
+    return startsInFuture ? EDIT_STATUS_OPTIONS.filter((option) => option.value !== 'active') : EDIT_STATUS_OPTIONS;
+  }, [isEdit, startsInFuture]);
 
   const prepareFormData = (data: any): MenuItemFormValues => {
     // API returns the date as `startDate`; the form field is named `validFrom`
@@ -93,7 +119,7 @@ const MenuItemModal = ({
       description: data?.description || '',
       organization: getOrgId(data?.organization),
       validFrom: parsedDate && !isNaN(parsedDate.getTime()) ? parsedDate : undefined,
-      status: data?.status || 'active',
+      status: data?.status || 'draft',
     };
   };
 
@@ -106,19 +132,25 @@ const MenuItemModal = ({
   }, [open, isEdit, selectedData, reset]);
 
   useEffect(() => {
-    if (open && startsInFuture && getValues('status') === 'active') {
-      setValue('status', 'draft', { shouldDirty: true, shouldValidate: true });
+    if (!open) return;
+    const status = getValues('status');
+    // Create never allows Active; future start date never allows Active on edit either.
+    if ((!isEdit && status === 'active') || (startsInFuture && status === 'active')) {
+      setValue('status', 'draft', { shouldDirty: isEdit, shouldValidate: true });
     }
-  }, [open, startsInFuture, getValues, setValue]);
+  }, [open, isEdit, startsInFuture, getValues, setValue]);
 
   const organizationOptions = organizations?.map((org) => ({ value: org._id, label: org.name })) || [];
 
   const handleSubmit = async (formData: MenuItemFormValues) => {
+    // Belt-and-braces: create payload never sends Active even if the form was tampered with.
+    const status = !isEdit && formData.status === 'active' ? 'draft' : formData.status;
+
     const payload: any = {
       title: formData.title,
       description: formData.description,
       organization: formData.organization,
-      status: formData.status,
+      status,
       startDate: formatDate(formData.validFrom),
     };
     if (userType === 'super-admin' && companyId) payload.companyOrganizer = companyId;
@@ -173,11 +205,29 @@ const MenuItemModal = ({
                   />
                 </div>
 
-                {validFrom && startsInFuture && (
+                {!isEdit && (
+                  <div className="-mt-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-slate-700 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-200">
+                    <p className="text-xs leading-relaxed">
+                      New menus start as <span className="font-semibold">Draft</span> or <span className="font-semibold">Inactive</span>. Active
+                      is only set when you edit an existing menu
+                      {startsInFuture && validFrom ? (
+                        <>
+                          . Save as <span className="font-semibold">Inactive</span> to activate automatically on{' '}
+                          <span className="font-semibold">{format(validFrom, 'dd/MM/yyyy')}</span>; Draft stays draft until you change it.
+                        </>
+                      ) : (
+                        '.'
+                      )}
+                    </p>
+                  </div>
+                )}
+
+                {isEdit && validFrom && startsInFuture && (
                   <div className="-mt-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-blue-800 dark:border-blue-900/60 dark:bg-blue-900/20 dark:text-blue-200">
                     <p className="text-xs leading-relaxed">
-                      💡 A menu starting in the future can&apos;t be set Active yet. Save it as <span className="font-semibold">Draft</span> and it
-                      will activate automatically on <span className="font-semibold">{format(validFrom, 'dd/MM/yyyy')}</span>.
+                      A menu starting in the future can&apos;t be set Active yet. Use <span className="font-semibold">Inactive</span> to
+                      activate automatically on <span className="font-semibold">{format(validFrom, 'dd/MM/yyyy')}</span>, or keep it as{' '}
+                      <span className="font-semibold">Draft</span> (Draft never auto-activates).
                     </p>
                   </div>
                 )}
@@ -190,7 +240,6 @@ const MenuItemModal = ({
                   isLoading={organizationsLoading}
                   showNone={false}
                 />
-
               </div>
 
               <div className="mt-4 flex items-center justify-end gap-2">

@@ -24,6 +24,8 @@ interface UseReservationListReturn {
   newCount: number;
   isLoading: boolean;
   isFetching: boolean;
+  /** Fetching rows not on screen yet (new filters / page); a refetch of the same list (socket, mutation) is not. */
+  isSwitching: boolean;
 }
 
 /** Payment is derived from condition, status and capture (prototype v3.2), never stored. */
@@ -99,7 +101,7 @@ export const useReservationList = ({
   page,
   limit = DEFAULT_PAGE_LIMIT,
 }: UseReservationListArgs): UseReservationListReturn => {
-  const { data, isLoading, isFetching } = useGetReservationsV2Query(
+  const { data, currentData, isLoading, isFetching } = useGetReservationsV2Query(
     {
       organizationsId: organizationId as string,
       date: date || undefined,
@@ -127,5 +129,5 @@ export const useReservationList = ({
     [data, page, limit]
   );
 
-  return { reservations, types, pagination, newCount: data?.meta?.newCount ?? 0, isLoading, isFetching };
+  return { reservations, types, pagination, newCount: data?.meta?.newCount ?? 0, isLoading, isFetching, isSwitching: isFetching && !currentData };
 };

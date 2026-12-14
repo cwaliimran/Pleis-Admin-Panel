@@ -1,4 +1,5 @@
 import Header from '@/app/common/header/header';
+import CompanyGuard from '@/components/guards/CompanyGuard';
 import { TicketingHistoryViewV2 } from '@/sections/transactions/ticketing-history-v2';
 import { Metadata } from 'next';
 
@@ -12,11 +13,14 @@ const Page = () => {
       <Header
         links={[
           { name: 'Dashboard', href: '/super-admin' },
-          { name: 'Ticketing History', href: '' },
+          { name: 'Transactions', href: '/super-admin/transactions' },
+          { name: 'Ticketing', href: '' },
         ]}
       />
 
-      <TicketingHistoryViewV2 />
+      <CompanyGuard>
+        <TicketingHistoryViewV2 />
+      </CompanyGuard>
     </div>
   );
 };

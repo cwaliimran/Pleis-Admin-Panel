@@ -46,6 +46,21 @@ export interface ApiUserDetails {
   accountState?: ApiUserDetailsAccountState | null;
 }
 
+export interface GetUserCompanyStatusArgs {
+  userId: string;
+  companyOrganizer: string;
+}
+
+export interface ApiUserCompanyStatus {
+  membershipStatus?: string | null;
+  loyaltyTier?: string | null;
+  points?: number;
+  reservationsMade?: number;
+  reservationsUsed?: number;
+  reservations?: { made: number; used: number; label: string };
+  wallet?: unknown;
+}
+
 export const userListApi = createApi({
   reducerPath: 'userListApi',
   baseQuery: customFetchBaseQueryWithRoleRouting(),
@@ -160,6 +175,19 @@ export const userListApi = createApi({
         };
       },
       transformResponse: (res: { data?: ApiUserDetails | null }): ApiUserDetails | null => res?.data ?? null,
+    }),
+
+    getUserCompanyStatus: builder.query<ApiUserCompanyStatus | null, GetUserCompanyStatusArgs>({
+      query: ({ userId, companyOrganizer }) => ({
+        url: '',
+        method: 'GET',
+        roleBasedRouting: {
+          adminRoute: API_ROUTES.ADMIN_USER_COMPANY_STATUS(userId, companyOrganizer),
+          organizerRoute: API_ROUTES.ORGANIZER_USER_COMPANY_STATUS(userId, companyOrganizer),
+        },
+      }),
+      transformResponse: (res: { data?: ApiUserCompanyStatus | null }): ApiUserCompanyStatus | null =>
+        res?.data ?? null,
     }),
 
     addUser: builder.mutation({
@@ -297,6 +325,7 @@ export const {
   useGetUsersForCompanyFilterQuery,
   useGetUserByIdQuery,
   useGetUserDetailsQuery,
+  useGetUserCompanyStatusQuery,
   useAwardLoyaltyPointsMutation,
   useAddUserMutation,
   useAddUserSuperAdminAndGuestMutation,

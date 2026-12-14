@@ -12,6 +12,7 @@ import { useBoolean } from '@/hooks/useBoolean';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useNotificationSound } from '@/hooks/useNotificationSound';
 import { useOrganizerOrganization } from '@/hooks/useOrganizerOrganization';
+import { LiveIndicator } from '@/components/common/live-indicator';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/api';
 import { showError, showInfo, showSuccess } from '@/utils/toast';
@@ -36,7 +37,6 @@ import {
   Order,
   OrderActionType,
   OrderFilters,
-  OrderSocketStatus,
   OrderTab,
   StatusFilterValue,
   OrderUpdatePayload,
@@ -65,53 +65,6 @@ const SELECT_TRIGGER_CLASS = 'h-11 w-full cursor-pointer bg-white shadow-none md
 
 const SELECT_ITEM_CLASS = 'cursor-pointer';
 
-/**
- * `idle` is deliberately absent — before an organization is picked there is
- * nothing to be connected to, so the indicator does not render at all.
- */
-const SOCKET_STATUS_CONFIG: Partial<Record<OrderSocketStatus, { label: string; title: string; dotClass: string; textClass: string }>> = {
-  connected: {
-    label: 'Live',
-    title: 'Connected — new orders appear automatically',
-    dotClass: 'bg-green-500',
-    textClass: 'text-green-600 dark:text-green-400',
-  },
-  connecting: {
-    label: 'Connecting',
-    title: 'Connecting to the live order feed',
-    dotClass: 'bg-amber-500 animate-pulse',
-    textClass: 'text-amber-600 dark:text-amber-400',
-  },
-  disconnected: {
-    label: 'Offline',
-    title: 'Not connected — new orders will not appear until you refresh',
-    dotClass: 'bg-gray-400',
-    textClass: 'text-gray-500 dark:text-gray-400',
-  },
-  error: {
-    label: 'Offline',
-    title: 'Live feed unavailable — new orders will not appear until you refresh',
-    dotClass: 'bg-red-500',
-    textClass: 'text-red-600 dark:text-red-400',
-  },
-};
-
-const LiveIndicator: React.FC<{ status: OrderSocketStatus }> = ({ status }) => {
-  const config = SOCKET_STATUS_CONFIG[status];
-  if (!config) return null;
-
-  return (
-    <span
-      title={config.title}
-      aria-live="polite"
-      className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase dark:border-gray-700"
-    >
-      <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', config.dotClass)} />
-      <span className={config.textClass}>{config.label}</span>
-    </span>
-  );
-};
-  
 interface OrderManagementViewProps {
   userType: UserType;
 }
@@ -389,7 +342,7 @@ export const OrderManagementViewV2: React.FC<OrderManagementViewProps> = ({ user
               <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
             </button>
 
-            {organizationId && <LiveIndicator status={socketStatus} />}
+            {organizationId && <LiveIndicator status={socketStatus} subject="new orders" feed="order feed" />}
 
             {organizationId && (
               <button

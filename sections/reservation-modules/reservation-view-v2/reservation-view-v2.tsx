@@ -1,10 +1,12 @@
 'use client';
 
 import ConfirmDialog from '@/components/comfirm-dialog/confirm-dialog';
+import { LiveIndicator } from '@/components/common/live-indicator';
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useOrganizerOrganization } from '@/hooks/useOrganizerOrganization';
-import { useUpdateUserReservationStatusMutation } from '@/store/Reducer/user-reservations-api';
+import { ReservationCancelPreview, useLazyGetReservationCancelPreviewQuery, useUpdateUserReservationStatusMutation } from '@/store/Reducer/user-reservations-api';
+import { refusalMessage } from '@/sections/transactions/transaction-history-v2/components/modals/refund-messages';
 import { getErrorMessage } from '@/utils/api';
 import { showError, showSuccess } from '@/utils/toast';
 import { addDays, format, parseISO, startOfWeek } from 'date-fns';
@@ -19,7 +21,9 @@ import { ListFilters, Reservation, ReservationStatus, UserType } from './types';
 import { useReservationCalendar } from './use-reservation-calendar';
 import { useNeedsConfirmation } from './use-needs-confirmation';
 import { useReservationList } from './use-reservation-list';
+import { useReservationSocket } from './use-reservation-socket';
 import { WeekViewSection } from './week-view-section';
+import { useModuleLocked } from '@/hooks/useOrganizerModules';
 
 const ISO = 'yyyy-MM-dd';
 
@@ -30,10 +34,13 @@ interface ReservationViewV2Props {
 }
 
 export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType = 'super-admin' }) => {
+  const createLocked = useModuleLocked('reservations');
   const { organizationId, OrganizationDropdown } = useOrganizerOrganization({
     userType,
     storageKey: 'reservation-view-v2-organization',
   });
+  // Live: a guest books, pays or cancels, or staff change a status elsewhere.
+  const { status: socketStatus } = useReservationSocket({ userType, organizationId });
 
   const [weekStart, setWeekStart] = useState<Date>(() => toWeekStart(new Date()));
   const [selectedDate, setSelectedDate] = useState<string>(() => format(new Date(), ISO));
@@ -54,6 +61,8 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
   const statusConfirm = useBoolean();
 
   const [updateStatus] = useUpdateUserReservationStatusMutation();
+  const [loadCancelPreview] = useLazyGetReservationCancelPreviewQuery();
+  const [cancelPreview, setCancelPreview] = useState<ReservationCancelPreview | null>(null);
 
   const weekDates = useMemo(() => Array.from({ length: 7 }, (_, index) => format(addDays(weekStart, index), ISO)), [weekStart]);
 
@@ -62,7 +71,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     slots,
     hasDataForDate,
     isLoading: isCalendarLoading,
-    isFetching: isCalendarFetching,
+    isSwitching: isCalendarSwitching,
   } = useReservationCalendar({ organizationId, date: selectedDate, weekDates });
 
   // Prototype v3.2 action dots: reservations waiting in Need confirmation.
@@ -84,7 +93,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     pagination,
     newCount,
     isLoading: isListLoading,
-    isFetching: isListFetching,
+    isSwitching: isListSwitching,
   } = useReservationList({
     organizationId,
     date: isDayFilterOn ? selectedDate : undefined,
@@ -160,8 +169,17 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
 
   // Prototype v3.2: Reject, Cancel and No-show cannot be undone, so they ask first;
   // Confirm and Check in apply directly.
-  const handleRequestStatus = (item: Reservation, status: ReservationStatus) => {
+  const handleRequestStatus = async (item: Reservation, status: ReservationStatus) => {
     if (IRREVERSIBLE_STATUSES.includes(status)) {
+      setCancelPreview(null);
+      // Cancelling a confirmed reservation refunds the prepayment and charges a penalty (Monri v1.9 §7).
+      if (status === 'cancelled' && item.status === 'confirmed') {
+        try {
+          setCancelPreview(await loadCancelPreview({ id: item.id }).unwrap());
+        } catch {
+          setCancelPreview(null);
+        }
+      }
       setPendingStatus({ item, status });
       statusConfirm.onTrue();
       return;
@@ -180,10 +198,31 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     const { item, status } = pendingStatus;
     const label = RESERVATION_STATUS_CONFIG[status].label;
 
+    if (status === 'cancelled' && cancelPreview?.applies) {
+      const eur = (c?: number) => `€${((c || 0) / 100).toFixed(2)}`;
+      if (cancelPreview.refused) {
+        return {
+          title: 'Cancel reservation?',
+          content: `The prepayment cannot be refunded now, so the reservation cannot be cancelled: ${refusalMessage(cancelPreview.refused.code)}`,
+          confirmText: 'Yes, cancel',
+        };
+      }
+      const penalty = (cancelPreview.penaltyCents || 0) > 0 ? ` and a penalty of ${eur(cancelPreview.penaltyCents)}` : '';
+      return {
+        title: 'Cancel this reservation?',
+        content: cancelPreview.paid
+          ? `The guest gets ${eur(cancelPreview.guestGetsCents)} back. You pay the processing fees of ${eur(cancelPreview.processingFeesCents)}${penalty}.`
+          : (cancelPreview.penaltyCents || 0) > 0
+            ? `You pay a penalty of ${eur(cancelPreview.penaltyCents)}.`
+            : `This sets ${item.guestName}'s reservation to Cancelled. It cannot be changed back.`,
+        confirmText: 'Yes, cancel',
+      };
+    }
+
     if (status === 'cancelled' && item.payment === 'paid') {
       return {
         title: 'Cancel reservation?',
-        content: `${item.guestName} has paid the minimum spend. If the free cancellation window is closed, the prepayment is already with the organizer: the organizer refunds the guest directly and the commission is reversed on the next statement. This cannot be changed back.`,
+        content: `This sets ${item.guestName}'s reservation to Cancelled. It cannot be changed back.`,
         confirmText: 'Yes, cancel',
       };
     }
@@ -197,7 +236,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
       content: `This sets ${item.guestName}'s reservation to ${label}. It cannot be changed back.${forfeitNote}`,
       confirmText,
     };
-  }, [pendingStatus]);
+  }, [pendingStatus, cancelPreview]);
 
   const dayLabel = format(parseISO(selectedDate), 'EEE dd/MM');
   const typeName = types.find((type) => type.typeId === selectedTypeId)?.name;
@@ -238,7 +277,10 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
     <div className="flex flex-col gap-6 pb-10">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Reservation Management</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Reservation Management</h1>
+            {organizationId && <LiveIndicator status={socketStatus} subject="reservation changes" feed="reservation feed" />}
+          </div>
           <p className="mt-1 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
             View and manage reservations by day, time slot, and reservation type.
           </p>
@@ -247,7 +289,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
           {OrganizationDropdown}
 
-          <Button type="button" onClick={handleOpenCreate} disabled={!organizationId} className="h-10 cursor-pointer gap-1 font-semibold">
+          <Button type="button" onClick={handleOpenCreate} disabled={!organizationId || createLocked} className="h-10 cursor-pointer gap-1 font-semibold">
             <Plus className="h-4 w-4" />
             Add reservation
           </Button>
@@ -282,7 +324,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
             slots={slots}
             selectedSlot={selectedSlot}
             onSelectSlot={handleSelectSlot}
-            isLoading={isCalendarLoading || isCalendarFetching}
+            isLoading={isCalendarLoading || isCalendarSwitching}
             isEmpty={!hasDataForDate}
             emptyMessage={`No reservations on ${format(parseISO(selectedDate), 'EEE dd/MM/yyyy')}`}
             needSlots={needSlots}
@@ -300,7 +342,7 @@ export const ReservationViewV2: React.FC<ReservationViewV2Props> = ({ userType =
             onClearAll={handleClearAllFilters}
             pagination={pagination}
             onPageChange={setPage}
-            isLoading={isListLoading || isListFetching}
+            isLoading={isListLoading || isListSwitching}
             pendingStatusId={pendingStatusId}
             onCreate={handleOpenCreate}
             onEdit={handleOpenEdit}

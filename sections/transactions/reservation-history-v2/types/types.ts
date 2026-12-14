@@ -4,7 +4,8 @@ export type ReservationStatus = 'new' | 'awaiting_payment' | 'confirmed' | 'show
 
 export type ReservationCondition = 'free' | 'minimum_spend';
 
-export type ReservationTypeCategory = 'standard_table' | 'vip_booth' | 'group_table';
+/** Reservation type id (the organizer defines the types). */
+export type ReservationTypeCategory = string;
 
 export type VoucherStatus = 'ISSUED' | 'PARTIALLY_USED' | 'USED' | 'EXPIRED' | 'CANCELLED' | 'FORFEITED';
 
@@ -51,6 +52,7 @@ export interface Reservation {
   venue: string;
   isToday: boolean;
   slotNote: string;
+  slotStartsAt: string;
   reservationTypeCategory: ReservationTypeCategory;
   reservationTypeLabel: string;
   guests: number;

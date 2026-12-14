@@ -92,7 +92,7 @@ const profileSchema = Yup.object({
     postalCode: Yup.string().required('Postal code is required'),
     coordinates: Yup.array().of(Yup.number()).optional(),
   }),
-  suppliers: Yup.array().of(Yup.string()).min(1, 'At least one supplier is required'),
+  suppliers: Yup.array().of(Yup.string()).optional(),
 });
 
 const OrganizerProfileSection = () => {

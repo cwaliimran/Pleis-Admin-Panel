@@ -144,7 +144,7 @@ const UserDetailPage = ({ userDashboardType }: UserDetailPageProps) => {
                       <div className="flex flex-col gap-6 lg:flex-row">
                         {/* Profile Image */}
                         <div className="w-full lg:w-1/3">
-                          {apiData?.basicInfo?.profileIcon && !apiData?.basicInfo?.profileIcon.toLowerCase().includes('noimage.png') ? (
+                          {apiData?.basicInfo?.profileIcon && !/(^|\/)noimage\.\w+(\?.*)?$/i.test(apiData.basicInfo.profileIcon) ? (
                             <Image
                               src={apiData?.basicInfo?.profileIcon || '-'}
                               alt={apiData?.basicInfo?.firstName || '-'}

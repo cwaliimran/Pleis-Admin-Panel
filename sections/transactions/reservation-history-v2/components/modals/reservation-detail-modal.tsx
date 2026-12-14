@@ -42,7 +42,7 @@ const ReservationDetailModal: FC<ReservationDetailModalProps> = ({ open, onClose
             </section>
 
             <section>
-              <SectionHeading title="Voucher · the only voucher in the product" />
+              <SectionHeading title="Voucher" />
               {reservation.voucher ? (
                 <>
                   <InfoLine label="Voucher code" value={reservation.voucher.code} />

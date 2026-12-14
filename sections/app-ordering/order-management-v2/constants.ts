@@ -139,9 +139,12 @@ export const getPaymentTypeGroup = (type: PaymentType): string => {
   return 'Other';
 };
 
-/** "Pleis · Apple Pay", "Other · Other - Voucher + Cash" — group first, the recorded value when it adds detail. */
+/**
+ * "Pleis · Apple Pay", "Cash" — group first, the recorded value when it adds
+ * detail. "Other - Voucher" (+ Cash) already names its group and is shown as is.
+ */
 export const formatPaymentDetail = (group: string, label: string): string =>
-  !label || label === group ? group : `${group} · ${label}`;
+  !label || label === group ? group : label.startsWith(`${group} - `) ? label : `${group} · ${label}`;
 
 export const getPaymentTypeLabel = (type: PaymentType) => PAYMENT_TYPE_CONFIG[type]?.label || humanizeKey(type);
 

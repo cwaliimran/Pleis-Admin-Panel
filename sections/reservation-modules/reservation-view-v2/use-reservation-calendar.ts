@@ -19,10 +19,12 @@ interface UseReservationCalendarReturn {
   hasDataForDate: boolean;
   isLoading: boolean;
   isFetching: boolean;
+  /** Fetching a day not on screen yet; a refetch of the same day (socket, mutation) is not. */
+  isSwitching: boolean;
 }
 
 export const useReservationCalendar = ({ organizationId, date, weekDates }: UseReservationCalendarArgs): UseReservationCalendarReturn => {
-  const { data, isLoading, isFetching } = useGetReservationCalendarQuery(
+  const { data, currentData, isLoading, isFetching } = useGetReservationCalendarQuery(
     { organization: organizationId as string, date },
     { skip: !organizationId, refetchOnMountOrArgChange: true }
   );
@@ -67,5 +69,6 @@ export const useReservationCalendar = ({ organizationId, date, weekDates }: UseR
     hasDataForDate: Boolean(selectedDay),
     isLoading,
     isFetching,
+    isSwitching: isFetching && !currentData,
   };
 };

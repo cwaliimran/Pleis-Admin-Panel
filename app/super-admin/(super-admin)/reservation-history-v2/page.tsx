@@ -1,4 +1,5 @@
 import Header from '@/app/common/header/header';
+import CompanyGuard from '@/components/guards/CompanyGuard';
 import { ReservationHistoryViewV2 } from '@/sections/transactions/reservation-history-v2';
 import { Metadata } from 'next';
 
@@ -16,7 +17,9 @@ const Page = () => {
         ]}
       />
 
-      <ReservationHistoryViewV2 />
+      <CompanyGuard>
+        <ReservationHistoryViewV2 />
+      </CompanyGuard>
     </div>
   );
 };

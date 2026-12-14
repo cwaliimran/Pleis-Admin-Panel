@@ -1,11 +1,13 @@
 import { LoyaltyDetail, LoyaltyEntry } from '../types/types';
 
 const CABARET = { company: 'Cabaret Grupa d.o.o.', organization: 'PLEIS Cabaret', venue: 'PLEIS Cabaret — Tkalčićeva' };
+export const MOCK_ORGANIZER_COMPANY = CABARET.company;
+
 const NOKTURNO = { company: 'Nokturno Ugostiteljstvo d.o.o.', organization: 'Nokturno', venue: 'Nokturno — Jarun' };
 
 const detail = (input: LoyaltyDetail): LoyaltyDetail => input;
 
-const REWARD_EMPTY_NOTE = 'No reward on this entry. A reward grant can move zero points — only points_redemption deducts.';
+const REWARD_EMPTY_NOTE = 'No reward on this entry.';
 
 export const MOCK_LOYALTY_ENTRIES: LoyaltyEntry[] = [
   {
@@ -43,7 +45,7 @@ export const MOCK_LOYALTY_ENTRIES: LoyaltyEntry[] = [
         type: 'earn',
         source: 'purchase',
         description: 'In-app order · Happy Hour ×1.5',
-        pairedEntryNote: 'Yes — same base, different totals (correct)',
+        pairedEntryNote: 'Yes',
         transactionId: 'EvDMP09TSAR_6qqZQYIzn',
       },
       pointMath: { basePoints: 120, promotionDelta: 60, totalChange: 180, balanceAfter: 1240, tierStatusAtTime: 'VIP II', expires: '05/08/2027' },
@@ -84,7 +86,7 @@ export const MOCK_LOYALTY_ENTRIES: LoyaltyEntry[] = [
         type: 'earn',
         source: 'purchase',
         description: 'Same purchase · global scope',
-        pairedEntryNote: 'Yes — same base, different totals (correct)',
+        pairedEntryNote: 'Yes',
         transactionId: 'EvDMP09TSAR_6qqZQYIzn',
       },
       pointMath: { basePoints: 120, promotionDelta: 0, totalChange: 120, balanceAfter: 3320, tierStatusAtTime: 'Gold', expires: '05/08/2027' },
@@ -308,7 +310,7 @@ export const MOCK_LOYALTY_ENTRIES: LoyaltyEntry[] = [
         type: 'earn',
         source: 'purchase',
         description: 'In-app order · Happy Hour ×1.5',
-        pairedEntryNote: 'Yes — same base, different totals (correct)',
+        pairedEntryNote: 'Yes',
         transactionId: 'XkqCnhSVQBPIbqUq1KT9D',
       },
       pointMath: { basePoints: 80, promotionDelta: 40, totalChange: 120, balanceAfter: 1100, tierStatusAtTime: 'VIP I', expires: '20/08/2026' },
@@ -319,9 +321,8 @@ export const MOCK_LOYALTY_ENTRIES: LoyaltyEntry[] = [
 ];
 
 export const MOCK_TIMEZONE_NOTE = 'All times Europe/Zagreb';
-export const MOCK_PAGE_SIZE = 10;
-export const MOCK_TOTAL_RECORDS = 67;
-export const MOCK_TOTAL_PAGES = 7;
+export const MOCK_PAGE_SIZE = 9;
+export const MOCK_TOTAL_RECORDS = 45;
 
 const cloneExtra = (base: LoyaltyEntry, offset: number): LoyaltyEntry => {
   const suffix = `-x${offset}`;

@@ -6,7 +6,7 @@ export const DEFAULT_SAVED_VIEWS: SavedFilterView[] = [
     id: 'daily-close-out',
     label: 'Daily close-out',
     starred: true,
-    values: { ...getDefaultFilterValues(), entryType: ['earn', 'spend'], hasPromotion: 'yes' },
+    values: { ...getDefaultFilterValues(), entryType: ['earn', 'spend'] },
   },
   {
     id: 'refund-review',

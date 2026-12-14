@@ -1,12 +1,14 @@
 import { Reservation, ReservationDetail } from '../types/types';
 
 const CABARET = { company: 'Cabaret Grupa d.o.o.', organization: 'PLEIS Cabaret', venue: 'PLEIS Cabaret — Tkalčićeva' };
+export const MOCK_ORGANIZER_COMPANY = CABARET.company;
+
 const NOKTURNO = { company: 'Nokturno Ugostiteljstvo d.o.o.', organization: 'Nokturno', venue: 'Nokturno — Jarun' };
 
 const detail = (input: ReservationDetail): ReservationDetail => input;
 
-const FREE_VOUCHER_NOTE = 'Free reservation — not a payment, no transaction, money filters treat it as out of scope.';
-const FREE_SETTLEMENT_NOTE = 'No documents — nothing is generated before the payment succeeds.';
+const FREE_VOUCHER_NOTE = 'Free reservation';
+const FREE_SETTLEMENT_NOTE = 'No documents';
 const VOUCHER_FUNDED_NOTE = 'Excluded from payout by design (VOUCHER_FUNDED) — a prepaid min-spend is not a completed sale until redeemed.';
 
 export const MOCK_RESERVATIONS: Reservation[] = [
@@ -17,6 +19,7 @@ export const MOCK_RESERVATIONS: Reservation[] = [
     action: 'create',
     ...CABARET,
     isToday: true,
+    slotStartsAt: '2026-08-10T21:00',
     slotNote: 'Today 21:00 · Standard table',
     reservationTypeCategory: 'standard_table',
     reservationTypeLabel: 'Standard table',
@@ -49,6 +52,7 @@ export const MOCK_RESERVATIONS: Reservation[] = [
     action: 'update',
     ...CABARET,
     isToday: true,
+    slotStartsAt: '2026-08-10T22:00',
     slotNote: 'Today 22:00 · VIP booth · min spend',
     reservationTypeCategory: 'vip_booth',
     reservationTypeLabel: 'VIP booth',
@@ -79,6 +83,7 @@ export const MOCK_RESERVATIONS: Reservation[] = [
     action: 'no_show',
     ...CABARET,
     isToday: false,
+    slotStartsAt: '2026-08-02T22:00',
     slotNote: '02/08 22:00 · VIP booth · min spend',
     reservationTypeCategory: 'vip_booth',
     reservationTypeLabel: 'VIP booth',
@@ -109,6 +114,7 @@ export const MOCK_RESERVATIONS: Reservation[] = [
     action: 'create',
     ...CABARET,
     isToday: false,
+    slotStartsAt: '2026-08-12T22:00',
     slotNote: '12/08 22:00 · VIP booth · min spend',
     reservationTypeCategory: 'vip_booth',
     reservationTypeLabel: 'VIP booth',
@@ -140,6 +146,7 @@ export const MOCK_RESERVATIONS: Reservation[] = [
     action: 'update',
     ...CABARET,
     isToday: false,
+    slotStartsAt: '2026-08-09T21:30',
     slotNote: '09/08 21:30 · Standard table',
     reservationTypeCategory: 'standard_table',
     reservationTypeLabel: 'Standard table',
@@ -172,6 +179,7 @@ export const MOCK_RESERVATIONS: Reservation[] = [
     action: 'cancel',
     ...NOKTURNO,
     isToday: false,
+    slotStartsAt: '2026-08-08T20:00',
     slotNote: '08/08 20:00 · Standard table',
     reservationTypeCategory: 'standard_table',
     reservationTypeLabel: 'Standard table',
@@ -203,6 +211,7 @@ export const MOCK_RESERVATIONS: Reservation[] = [
     action: 'create',
     ...CABARET,
     isToday: false,
+    slotStartsAt: '2026-08-12T22:00',
     slotNote: '12/08 22:00 · VIP booth · min spend',
     reservationTypeCategory: 'vip_booth',
     reservationTypeLabel: 'VIP booth',

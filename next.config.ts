@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // Self-contained server in .next/standalone, deployed to Azure App Service
+  // (Pleis-frontend-prod) by .github/workflows/deploy-prod.yml.
+  output: 'standalone',
   images: {
     remotePatterns: [
       {

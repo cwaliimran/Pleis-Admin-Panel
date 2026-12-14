@@ -19,6 +19,12 @@ interface RHFDatePickerProps {
   displayFormat?: string;
 }
 
+const startOfDay = (value: Date) => {
+  const d = new Date(value);
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
 const RHFDatePicker: FC<RHFDatePickerProps> = ({
   name,
   label,
@@ -28,13 +34,15 @@ const RHFDatePicker: FC<RHFDatePickerProps> = ({
   displayFormat = 'PPP',
 }) => {
   const { control } = useFormContext();
+  const earliest = minDate ? startOfDay(minDate) : undefined;
 
   return (
     <FormField
       control={control}
       name={name}
       rules={{
-        validate: (value) => !minDate || !value || value >= minDate || `Date must be after ${format(minDate, displayFormat)}`,
+        validate: (value) =>
+          !earliest || !value || startOfDay(value) >= earliest || `Date must be on or after ${format(earliest, displayFormat)}`,
       }}
       render={({ field, formState: {} }) => (
         <FormItem className={'flex-1'}>
@@ -51,7 +59,12 @@ const RHFDatePicker: FC<RHFDatePickerProps> = ({
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="dark:bg-secondary w-auto p-0" align="start">
-                <Calendar mode="single" selected={field.value} onSelect={field.onChange} />
+                <Calendar
+                  mode="single"
+                  selected={field.value}
+                  onSelect={field.onChange}
+                  disabled={earliest ? { before: earliest } : undefined}
+                />
               </PopoverContent>
             </Popover>
           </FormControl>

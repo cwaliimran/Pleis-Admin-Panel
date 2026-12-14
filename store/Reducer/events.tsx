@@ -106,6 +106,34 @@ export const eventApi = createApi({
       invalidatesTags: ['event'],
     }),
 
+    /** Cancel event (Monri v1.9 §6.10): what is refunded, and the action itself. */
+    getEventCancelPreview: builder.query({
+      query: ({ id }: { id: string }) => ({
+        url: '',
+        method: 'GET',
+        roleBasedRouting: {
+          adminRoute: API_ROUTES.EVENT_CANCEL_PREVIEW(true, id),
+          organizerRoute: API_ROUTES.EVENT_CANCEL_PREVIEW(false, id),
+        },
+      }),
+      transformResponse: (res: any) => res?.data,
+      keepUnusedDataFor: 0,
+    }),
+
+    cancelEvent: builder.mutation({
+      query: ({ id, reason }: { id: string; reason?: string }) => ({
+        url: '',
+        method: 'POST',
+        body: { reason },
+        roleBasedRouting: {
+          adminRoute: API_ROUTES.EVENT_CANCEL(true, id),
+          organizerRoute: API_ROUTES.EVENT_CANCEL(false, id),
+        },
+      }),
+      transformResponse: (res: any) => res?.data,
+      invalidatesTags: ['event'],
+    }),
+
     geteventAnalyticsById: builder.query({
       query: (arg) => {
         const id = typeof arg === 'string' ? arg : arg?.id;
@@ -224,6 +252,8 @@ export const {
   useGeteventFeedbackByIdQuery,
   useGetEventsByCompanyOrganizerQuery,
   useGetEventsByOrganizationQuery,
+  useGetEventCancelPreviewQuery,
+  useCancelEventMutation,
 } = eventApi;
 
 // import { createApi } from '@reduxjs/toolkit/query/react';

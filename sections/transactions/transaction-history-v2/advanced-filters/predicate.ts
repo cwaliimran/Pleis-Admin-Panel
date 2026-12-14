@@ -14,11 +14,12 @@ const COMPANY_LABELS: Record<string, string> = {
 };
 
 const PAYMENT_METHOD_MATCHERS: Record<string, (method: string) => boolean> = {
-  card: (method) => method.startsWith('Card'),
-  apple_pay: (method) => method === 'Apple Pay',
-  google_pay: (method) => method === 'Google Pay',
+  card: (method) => method !== 'Card at the venue' && (method.startsWith('Card') || method === 'Apple Pay' || method === 'Google Pay'),
+  apple_pay: (method) => method.includes('Apple Pay'),
+  google_pay: (method) => method.includes('Google Pay'),
   cash: (method) => method.startsWith('Cash'),
-  organizer_pos: (method) => method === 'Organizer POS',
+  organizer_pos: (method) => method === 'Organizer POS' || method === 'Card at the venue',
+  voucher: (method) => method.toLowerCase().includes('voucher'),
 };
 
 const inRange = (value: number, range: RangeValue): boolean => {
@@ -31,11 +32,30 @@ const matchesTriState = (state: TriState, actual: boolean): boolean => state ===
 
 const asStringArray = (value: FilterValues[string]): string[] => (Array.isArray(value) ? value : []);
 const asString = (value: FilterValues[string]): string => (typeof value === 'string' ? value : '');
-const asRange = (value: FilterValues[string]): RangeValue => (typeof value === 'object' && 'min' in (value as object) ? (value as RangeValue) : { min: '', max: '' });
+const asRange = (value: FilterValues[string]): RangeValue =>
+  typeof value === 'object' && 'min' in (value as object) ? (value as RangeValue) : { min: '', max: '' };
 
 export const matchesAdvancedFilters = (transaction: Transaction, values: FilterValues): boolean => {
+  const search = asString(values.search).trim().toLowerCase();
+  if (search) {
+    const fields = [
+      transaction.transactionId,
+      transaction.reference,
+      transaction.user?.name ?? 'Guest',
+      transaction.user?.email,
+      transaction.organization,
+      transaction.description,
+      transaction.detail.parties.buyer.subtitle,
+      ...transaction.detail.fiscalization.documents.flatMap((document) => [document.number, document.label]),
+    ];
+    if (!fields.some((field) => field?.toLowerCase().includes(search))) return false;
+  }
   const transactionId = asString(values.transactionId).trim().toLowerCase();
-  if (transactionId && !transaction.transactionId.toLowerCase().includes(transactionId) && !transaction.reference.toLowerCase().includes(transactionId)) {
+  if (
+    transactionId &&
+    !transaction.transactionId.toLowerCase().includes(transactionId) &&
+    !transaction.reference.toLowerCase().includes(transactionId)
+  ) {
     return false;
   }
 
@@ -43,7 +63,7 @@ export const matchesAdvancedFilters = (transaction: Transaction, values: FilterV
   if (company && company !== 'any' && transaction.detail.parties.organizer?.name !== COMPANY_LABELS[company]) return false;
 
   const organization = asString(values.organization);
-  if (organization && organization !== 'any' && transaction.organization !== ORGANIZATION_LABELS[organization]) return false;
+  if (organization && organization !== 'any' && transaction.organization !== (ORGANIZATION_LABELS[organization] ?? organization)) return false;
 
   const modules = asStringArray(values.module);
   if (modules.length && !modules.includes(transaction.category)) return false;
@@ -58,12 +78,14 @@ export const matchesAdvancedFilters = (transaction: Transaction, values: FilterV
   if (customer) {
     const isGuestQuery = customer.includes('guest');
     const matchesGuest = isGuestQuery && !transaction.user;
-    const matchesUser = Boolean(transaction.user) && (transaction.user!.name.toLowerCase().includes(customer) || transaction.user!.email.toLowerCase().includes(customer));
+    const matchesUser =
+      Boolean(transaction.user) &&
+      (transaction.user!.name.toLowerCase().includes(customer) || transaction.user!.email.toLowerCase().includes(customer));
     if (!matchesGuest && !matchesUser) return false;
   }
 
   const email = asString(values.email).trim().toLowerCase();
-  if (email && !(transaction.user?.email.toLowerCase().includes(email))) return false;
+  if (email && !transaction.user?.email.toLowerCase().includes(email)) return false;
 
   const buyerTypes = asStringArray(values.buyerType);
   if (buyerTypes.length) {
@@ -74,7 +96,7 @@ export const matchesAdvancedFilters = (transaction: Transaction, values: FilterV
 
   const paymentMethods = asStringArray(values.paymentMethod);
   if (paymentMethods.length) {
-    const method = transaction.paymentMethod || '';
+    const method = [transaction.paymentMethod, transaction.paymentSubNote].filter(Boolean).join(' · ');
     if (!paymentMethods.some((m) => PAYMENT_METHOD_MATCHERS[m]?.(method))) return false;
   }
 

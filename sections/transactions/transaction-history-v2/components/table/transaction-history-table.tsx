@@ -1,43 +1,47 @@
 'use client';
 
 import TableHeadCustom from '@/components/table/table-head-custom';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
+import { FileArchive, Loader2 } from 'lucide-react';
 import TableBodyWrapper from '@/components/ui/table-body-wrapper';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useTableSort } from '@/hooks/useTableSort';
-import { SlidersHorizontal } from 'lucide-react';
-import { FC } from 'react';
-import { countActiveFilters, FilterValues, TransactionFiltersPanel } from '../../advanced-filters';
-import { FILTER_COUNT_BADGE } from '../../config/theme';
+import { FC, useMemo } from 'react';
+import HistoryFilterButton from '../../../history-filter-button';
+import { countActiveFilters, FilterOption, FilterValues, TransactionFiltersPanel } from '../../advanced-filters';
+import { capturedTimestamp } from '../../forms/format';
 import { Transaction } from '../../types/types';
 import TransactionHistoryFilters from '../filters/transaction-history-filters';
-import { PresetId } from '../filters/filters';
 import TransactionHistoryPagination from '../pagination/transaction-history-pagination';
 import TransactionHistoryTableRow from './transaction-history-table-row';
 
 const HEAD_LABEL = [
-  // min-w keeps each column wide enough that wrapped text stays inside its own cell.
-  { id: 'user', label: 'User', align: 'left', sortable: true, sortKey: 'user.name', className: 'min-w-60' },
-  { id: 'organization', label: 'Organization', align: 'left', sortable: true, sortKey: 'organization', className: 'min-w-48' },
-  { id: 'transactionId', label: 'Transaction ID', align: 'left' },
-  { id: 'type', label: 'Type', align: 'left', className: 'min-w-60' },
-  { id: 'amount', label: 'Amount', align: 'left' },
-  { id: 'commission', label: 'Commission', align: 'left' },
-  { id: 'organizerNet', label: 'Organizer net', align: 'left' },
-  { id: 'pleisNet', label: 'Pleis net', align: 'left' },
-  { id: 'payment', label: 'Payment', align: 'left', className: 'min-w-56' },
-  { id: 'settlement', label: 'Settlement', align: 'left', className: 'min-w-64' },
-  { id: 'fiscalization', label: 'Fiscalization', align: 'left', className: 'min-w-40 pl-4' },
-  { id: 'documents', label: 'Documents', align: 'left' },
-  { id: 'capturedAt', label: 'Captured', align: 'left', sortable: true, sortKey: 'capturedAt' },
-  { id: 'actions', label: '', align: 'center' },
+  { id: 'select', label: '', align: 'center', className: 'w-10' },
+  { id: 'user', label: 'Buyer', align: 'left', sortable: true, sortKey: 'user.name', className: 'min-w-44' },
+  { id: 'organization', label: 'Organization', align: 'left', sortable: true, sortKey: 'organization', className: 'min-w-40' },
+  { id: 'transactionId', label: 'Transaction ID', align: 'left', className: 'min-w-36' },
+  { id: 'module', label: 'Module', align: 'left', className: 'min-w-40' },
+  { id: 'description', label: 'Description', align: 'left', className: 'min-w-56' },
+  { id: 'amount', label: 'Gross', align: 'left', className: 'min-w-32' },
+  { id: 'fees', label: 'Pleis fees', align: 'left', className: 'min-w-54' },
+  { id: 'organizerNet', label: 'Organizer net', align: 'left', className: 'min-w-32' },
+  { id: 'pleisNet', label: 'Pleis net', align: 'left', className: 'min-w-32' },
+  { id: 'payment', label: 'Payment method', align: 'left', className: 'min-w-40' },
+  { id: 'settlement', label: 'Settlement', align: 'left', className: 'min-w-60' },
+  { id: 'fiscalization', label: 'Fiscalization', align: 'left', className: 'min-w-48' },
+  { id: 'documents', label: 'Documents', align: 'left', className: 'min-w-32' },
+  { id: 'capturedAt', label: 'Captured', align: 'left', sortable: true, sortKey: 'capturedTimestamp', className: 'min-w-40' },
+  { id: 'actions', label: '', align: 'center', className: 'min-w-24' },
 ];
+
+/** The server zips at most 50 transactions per request. */
+const MAX_ZIP_ROWS = 50;
+const rowKey = (item: Transaction) => item.ledgerEntryId || item.id;
 
 interface TransactionHistoryTableProps {
   data: Transaction[];
-  loading?: boolean;
   /** #8: organizer view — no Pleis net column, no payout actions. */
   isOrganizer?: boolean;
   currentPage: number;
@@ -47,26 +51,30 @@ interface TransactionHistoryTableProps {
   onPageChange: (page: number) => void;
   onView: (item: Transaction) => void;
   onDownloadDocuments: (item: Transaction) => void;
+  /** Rows picked for the bulk document download (ledger entry ids). */
+  selectedIds: string[];
+  onSelectedIdsChange: (ids: string[]) => void;
+  onDownloadZip: () => void;
+  isZipping: boolean;
   onExclude: (item: Transaction) => void;
+  onRefund: (item: Transaction) => void;
+  onChargeback: (item: Transaction) => void;
   dateBasis: string;
   onDateBasisChange: (value: string) => void;
-  period: string;
-  onPeriodChange: (value: string) => void;
-  customStartDate?: Date;
-  customEndDate?: Date;
-  onCustomDateChange: (start: Date | undefined, end: Date | undefined) => void;
-  search: string;
-  onSearchChange: (value: string) => void;
-  activePreset: PresetId | null;
-  onPresetChange: (preset: PresetId | null) => void;
+  fromDate: string;
+  toDate: string;
+  onDateRangeChange: (from: string, to: string) => void;
   advancedFilters: FilterValues;
+  /** Organizations from the API facets (scope filter). */
+  organizationOptions?: FilterOption[];
   onApplyAdvancedFilters: (values: FilterValues) => void;
   onClearAdvancedFilters: () => void;
+  /** A filter / page query is running: show the loader instead of an empty table. */
+  loading?: boolean;
 }
 
 const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
   data,
-  loading,
   isOrganizer = false,
   currentPage,
   totalPages,
@@ -75,74 +83,101 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
   onPageChange,
   onView,
   onDownloadDocuments,
+  selectedIds,
+  onSelectedIdsChange,
+  onDownloadZip,
+  isZipping,
   onExclude,
+  onRefund,
+  onChargeback,
   dateBasis,
   onDateBasisChange,
-  period,
-  onPeriodChange,
-  customStartDate,
-  customEndDate,
-  onCustomDateChange,
-  search,
-  onSearchChange,
-  activePreset,
-  onPresetChange,
+  fromDate,
+  toDate,
+  onDateRangeChange,
   advancedFilters,
+  organizationOptions,
   onApplyAdvancedFilters,
   onClearAdvancedFilters,
+  loading = false,
 }) => {
-  const headLabel = isOrganizer ? HEAD_LABEL.filter((column) => column.id !== 'pleisNet') : HEAD_LABEL;
-  const { sortedData, sortConfig, handleSort } = useTableSort({ data });
+  const headLabel = isOrganizer
+    ? HEAD_LABEL.filter((column) => column.id !== 'pleisNet').map((column) => (column.id === 'fees' ? { ...column, label: 'Commission' } : column))
+    : HEAD_LABEL;
+  const sortableRows = useMemo(() => data.map((item) => ({ ...item, capturedTimestamp: capturedTimestamp(item.capturedAt) })), [data]);
+  const { sortedData, sortConfig, handleSort } = useTableSort({ data: sortableRows });
   const advancedFiltersPanel = useBoolean(false);
   const activeAdvancedFilterCount = countActiveFilters(advancedFilters);
 
   return (
-    <Card className="dark:bg-secondary mt-5 mb-5 px-2 shadow-md md:px-8">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <h3 className="ml-2 text-xl font-semibold md:ml-0">Transaction History List</h3>
+    <Card className="dark:bg-secondary my-5 min-w-0 gap-4 px-2 shadow-md md:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-xl font-semibold">All transactions</h3>
 
-        <Badge
-          onClick={advancedFiltersPanel.onTrue}
-          className="text-md flex cursor-pointer items-center gap-2 rounded-3xl border border-gray-300 bg-white px-4 py-2 text-black hover:bg-gray-50 dark:border-gray-600 dark:bg-white dark:hover:bg-gray-100"
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          <span className="whitespace-nowrap">Filter</span>
-          {activeAdvancedFilterCount > 0 && (
-            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${FILTER_COUNT_BADGE}`}>{activeAdvancedFilterCount}</span>
-          )}
-        </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" disabled={!selectedIds.length || isZipping} onClick={onDownloadZip}>
+            <FileArchive className="mr-1 h-4 w-4" />
+            {isZipping ? 'Preparing ZIP…' : `Download documents (ZIP)${selectedIds.length ? ` · ${selectedIds.length}` : ''}`}
+          </Button>
+          <HistoryFilterButton activeCount={activeAdvancedFilterCount} onClick={advancedFiltersPanel.onTrue} />
+        </div>
       </div>
 
-      <TransactionHistoryFilters
-        dateBasis={dateBasis}
-        onDateBasisChange={onDateBasisChange}
-        period={period}
-        onPeriodChange={onPeriodChange}
-        customStartDate={customStartDate}
-        customEndDate={customEndDate}
-        onCustomDateChange={onCustomDateChange}
-        search={search}
-        onSearchChange={onSearchChange}
-        activePreset={activePreset}
-        onPresetChange={onPresetChange}
-      />
+      <div className="border-b py-4">
+        <TransactionHistoryFilters
+          dateBasis={dateBasis}
+          onDateBasisChange={onDateBasisChange}
+          fromDate={fromDate}
+          toDate={toDate}
+          onDateRangeChange={onDateRangeChange}
+        />
+      </div>
 
       <TransactionFiltersPanel
         open={advancedFiltersPanel.value}
         onOpenChange={advancedFiltersPanel.setValue}
         values={advancedFilters}
+        isOrganizer={isOrganizer}
+        organizationOptions={organizationOptions}
         onApply={onApplyAdvancedFilters}
         onClear={onClearAdvancedFilters}
       />
 
-      <div className="mt-4 min-h-[45vh] rounded-lg border">
-        <Table className="w-full rounded-md border">
+      <div className="min-h-[45vh] overflow-hidden rounded-lg border">
+        <Table className="[&_td]:px-4 [&_td]:py-3 [&_th]:px-4">
           <TableHeadCustom headLabel={headLabel} onSort={handleSort} sortConfig={sortConfig} />
 
-          <TableBodyWrapper loading={loading} colSpan={headLabel.length} dataLength={sortedData?.length || 0}>
-            {sortedData?.map((item) => (
-              <TransactionHistoryTableRow key={item.id} item={item} isOrganizer={isOrganizer} onView={onView} onDownloadDocuments={onDownloadDocuments} onExclude={onExclude} />
-            ))}
+          <TableBodyWrapper colSpan={headLabel.length} dataLength={loading ? 1 : sortedData?.length || 0}>
+            {loading ? (
+              <tr>
+                <td colSpan={headLabel.length} className="h-[40vh] border-b-0 text-center align-middle">
+                  <div role="status" className="text-muted-foreground flex items-center justify-center gap-2 text-sm">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Loading transactions…
+                  </div>
+                </td>
+              </tr>
+            ) : (
+              sortedData?.map((item) => (
+                <TransactionHistoryTableRow
+                  key={item.id}
+                  item={item}
+                  isOrganizer={isOrganizer}
+                  onView={onView}
+                  onDownloadDocuments={onDownloadDocuments}
+                  selected={selectedIds.includes(rowKey(item))}
+                  onToggleSelected={() => {
+                    const key = rowKey(item);
+                    onSelectedIdsChange(
+                      selectedIds.includes(key) ? selectedIds.filter((id) => id !== key) : [...selectedIds, key].slice(0, MAX_ZIP_ROWS)
+                    );
+                  }}
+                  onExclude={onExclude}
+                  onRefund={onRefund}
+                  onChargeback={onChargeback}
+                />
+              ))
+            )}
           </TableBodyWrapper>
         </Table>
       </div>

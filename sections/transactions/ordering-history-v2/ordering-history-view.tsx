@@ -2,65 +2,99 @@
 
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
-import { showSuccess } from '@/utils/toast';
+import { API_ROUTES } from '@/store/apiRoutes';
+import { useGetModuleHistoryFacetsQuery, useGetModuleHistoryQuery } from '@/store/Reducer/loyalty-transactions-api';
+import { RootState } from '@/store/store';
 import { Download } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { FilterValues, getDefaultFilterValues, matchesAdvancedFilters } from './advanced-filters';
+import { useEffect, useMemo, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { buildModuleQuery, defaultFromInput, downloadModuleCsv, openFiscalDocument } from '../module-history-shared';
+import { useModuleHistoryScope } from '../use-module-history-scope';
+import { FilterValues, getDefaultFilterValues } from './advanced-filters';
+import type { FilterFacets } from './advanced-filters/schema';
 import OrderDetailModal from './components/modals/order-detail-modal';
-import { matchesSearch, PresetId, PRESET_OPTIONS } from './components/filters/filters';
 import OrderingHistoryTable from './components/table/ordering-history-table';
-import { ALL_MOCK_ORDERS, MOCK_PAGE_SIZE } from './data/mock-data';
-import { Order } from './types/types';
+import { Order, OrderDocument } from './types/types';
 
-const OrderingHistoryView = () => {
+interface OrderingHistoryViewProps {
+  isOrganizer?: boolean;
+}
+
+const PAGE_SIZE = 20;
+
+const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) => {
+  const { user } = useSelector((state: RootState) => state.userSlice);
   const [page, setPage] = useState(1);
+  const [latestStateOnly, setLatestStateOnly] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
+  // Default: the last 30 days up to now (production opening of the prototype range).
   const [dateBasis, setDateBasis] = useState('order_created_at');
-  const [period, setPeriod] = useState('current_working_day');
-  const [customStartDate, setCustomStartDate] = useState<Date | undefined>(undefined);
-  const [customEndDate, setCustomEndDate] = useState<Date | undefined>(undefined);
+  const [fromDate, setFromDate] = useState(defaultFromInput);
+  const [toDate, setToDate] = useState('');
   const [search, setSearch] = useState('');
-  const [activePreset, setActivePreset] = useState<PresetId | null>(null);
   const [advancedFilters, setAdvancedFilters] = useState<FilterValues>(getDefaultFilterValues);
+  const invalidRange = Boolean(fromDate && toDate && fromDate > toDate);
+
+  // Header scope: company and organization (super admin) or organizations (organizer).
+  const { companyId, ready, scopeReady, scopeParams, facetParams, scopeKey, syncHeaderOrganization } = useModuleHistoryScope({
+    isOrganizer,
+    filters: advancedFilters,
+    setFilters: setAdvancedFilters,
+    getDefaults: getDefaultFilterValues,
+  });
+
+  // A new scope starts on page 1.
+  useEffect(() => setPage(1), [scopeKey]);
 
   const detailModal = useBoolean();
 
-  const filteredData = useMemo(() => {
-    const preset = activePreset ? PRESET_OPTIONS.find((option) => option.id === activePreset) : undefined;
+  const queryParams = useMemo(
+    () => ({ ...buildModuleQuery({ dateBasis, fromDate, toDate, search, filters: advancedFilters, latestStateOnly }), ...scopeParams }),
+    [dateBasis, fromDate, toDate, search, advancedFilters, latestStateOnly, scopeParams]
+  );
 
-    return ALL_MOCK_ORDERS.filter((order) => matchesSearch(order, search))
-      .filter((order) => !preset || preset.predicate(order))
-      .filter((order) => matchesAdvancedFilters(order, advancedFilters));
-  }, [search, activePreset, advancedFilters]);
+  const { data, isFetching, isError, refetch } = useGetModuleHistoryQuery(
+    { isAdmin: !isOrganizer, module: 'ordering', page, limit: PAGE_SIZE, ...queryParams },
+    { skip: invalidRange || !ready }
+  );
 
-  const totalRecords = filteredData.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / MOCK_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const data = filteredData.slice((currentPage - 1) * MOCK_PAGE_SIZE, currentPage * MOCK_PAGE_SIZE);
+  // Filter-panel options of the header scope.
+  const { data: facets } = useGetModuleHistoryFacetsQuery(
+    { isAdmin: !isOrganizer, module: 'ordering', ...facetParams },
+    { skip: !scopeReady }
+  ) as { data?: FilterFacets };
 
-  const handlePresetChange = (preset: PresetId | null) => {
-    setActivePreset(preset);
+  const rows: Order[] = data?.rows ?? [];
+  const totalPages: number = data?.meta?.totalPages ?? 1;
+
+  const handleLatestStateOnlyChange = (value: boolean) => {
+    setLatestStateOnly(value);
     setPage(1);
   };
 
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
+  const handleDateBasisChange = (value: string) => {
+    setDateBasis(value);
     setPage(1);
   };
 
-  const handleCustomDateChange = (start: Date | undefined, end: Date | undefined) => {
-    setCustomStartDate(start);
-    setCustomEndDate(end);
+  const handleDateRangeChange = (from: string, to: string) => {
+    setFromDate(from);
+    setToDate(to);
     setPage(1);
   };
 
-  const handleApplyAdvancedFilters = (values: FilterValues) => {
+  const handleApplyAdvancedFilters = (values: FilterValues, query: string) => {
+    setSearch(query);
+    syncHeaderOrganization(values, facets?.organization);
     setAdvancedFilters(values);
     setPage(1);
   };
 
   const handleClearAdvancedFilters = () => {
+    setSearch('');
+    syncHeaderOrganization({});
     setAdvancedFilters(getDefaultFilterValues());
     setPage(1);
   };
@@ -75,48 +109,63 @@ const OrderingHistoryView = () => {
     setSelectedOrder(null);
   };
 
+  const handleExport = async () => {
+    setIsExporting(true);
+    await downloadModuleCsv(user?.token, API_ROUTES.MODULE_HISTORY_EXPORT(!isOrganizer, 'ordering'), queryParams, 'pleis-ordering');
+    setIsExporting(false);
+  };
+
+  const handleOpenDocument = (document: OrderDocument, mode: 'view' | 'download') =>
+    openFiscalDocument(user?.token, isOrganizer, document, mode);
+
   return (
     <div>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Ordering history</h1>
-          <p className="text-muted-foreground mt-1 max-w-2xl text-sm">
-            One row per order round — includes orders that never produced a Pleis payment (cash, organizer POS, rejected). Those route to the off-app
-            track instead of a payout.
-          </p>
-        </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold">Ordering</h1>
 
-        <Button variant="default" className="bg-primary flex items-center gap-2 text-white" onClick={() => showSuccess('Exporting ordering history to CSV')}>
+        <Button
+          className="flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
+          disabled={invalidRange || !data?.meta?.total || isExporting}
+          onClick={handleExport}
+        >
           <Download className="h-4 w-4" />
-          Export to CSV
+          {isExporting ? 'Exporting…' : 'Export to CSV'}
         </Button>
       </div>
 
+      {isError && (
+        <p role="alert" className="text-destructive mt-4 text-sm">
+          Could not load the orders.{' '}
+          <button type="button" className="underline" onClick={() => refetch()}>
+            Try again
+          </button>
+        </p>
+      )}
+
       <OrderingHistoryTable
-        data={data}
-        currentPage={currentPage}
+        data={rows}
+        loading={isFetching}
+        currentPage={Math.min(page, totalPages)}
         totalPages={totalPages}
-        totalRecords={totalRecords}
-        shownCount={data.length}
+        shownCount={rows.length}
+        latestStateOnly={latestStateOnly}
+        onLatestStateOnlyChange={handleLatestStateOnlyChange}
         onPageChange={setPage}
         onView={handleView}
         dateBasis={dateBasis}
-        onDateBasisChange={setDateBasis}
-        period={period}
-        onPeriodChange={setPeriod}
-        customStartDate={customStartDate}
-        customEndDate={customEndDate}
-        onCustomDateChange={handleCustomDateChange}
+        onDateBasisChange={handleDateBasisChange}
+        fromDate={fromDate}
+        toDate={toDate}
+        onDateRangeChange={handleDateRangeChange}
         search={search}
-        onSearchChange={handleSearchChange}
-        activePreset={activePreset}
-        onPresetChange={handlePresetChange}
         advancedFilters={advancedFilters}
         onApplyAdvancedFilters={handleApplyAdvancedFilters}
         onClearAdvancedFilters={handleClearAdvancedFilters}
+        scopeCompanyId={isOrganizer ? 'organizer' : companyId || undefined}
+        facets={facets}
       />
 
-      <OrderDetailModal open={detailModal.value} onClose={handleCloseDetail} order={selectedOrder} />
+      <OrderDetailModal open={detailModal.value} onClose={handleCloseDetail} order={selectedOrder} onOpenDocument={handleOpenDocument} />
     </div>
   );
 };

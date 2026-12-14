@@ -1,6 +1,6 @@
-import { Transaction, TransactionDetail, TransactionParty, TransactionStat } from '../types/types';
+import { Transaction, TransactionDetail, TransactionParty } from '../types/types';
 
-const PLEIS_PARTY: TransactionParty = { name: 'Utopia Technologies d.o.o.', subtitle: 'static config' };
+const PLEIS_PARTY: TransactionParty = { name: 'Utopia Technologies d.o.o.', subtitle: '' };
 
 const CABARET_ORGANIZER: TransactionParty = { name: 'Cabaret Grupa d.o.o.', subtitle: 'PLEIS Cabaret' };
 
@@ -23,6 +23,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     organization: 'PLEIS Cabaret',
     category: 'ticketing',
     subtype: 'ticketing_purchase',
+    description: 'Nokturno Opening · 20/07 · 1× Standard ulaznica',
     status: 'completed',
     amount: 35.4,
     amountNote: 'incl. service fee €5.40',
@@ -36,7 +37,29 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     settlementNote: 'Event ended 20/07 — eligible',
     fiscalizationStatus: 'NOT_FISCALIZED',
     documents: ['INV', 'INV'],
-    capturedAt: '21/07/2026 13:08',
+    capturedAt: '19/07/2026 13:08',
+    dates: { payout_eligible_at: '21/07/2026 02:00' },
+    event: {
+      name: 'Nokturno Opening',
+      venue: 'PLEIS Cabaret — Tkalčićeva',
+      startsAt: '20/07/2026 20:00',
+      endsAt: '21/07/2026 02:00',
+      tickets: [
+        {
+          code: 'TCK-88412',
+          name: 'Standard ulaznica',
+          status: 'active',
+          price: 30,
+          serviceFee: 5.4,
+          vat: '25% · Tg4',
+          holder: 'Usama Jamil',
+          ownership: '19/07 13:08 Purchased → Usama Jamil',
+          scans: 0,
+          resaleProtection: 'None',
+        },
+      ],
+    },
+    billing: { type: 'Person', address: 'Ilica 112, 10000 Zagreb, HR', language: 'Croatian', source: 'Direct purchase' },
     detail: detail({
       buyer: { name: 'Usama Jamil', subtitle: 'ujamil503@gmail.com' },
       organizer: CABARET_ORGANIZER,
@@ -71,6 +94,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     organization: 'PLEIS Cabaret',
     category: 'ticketing',
     subtype: 'ticketing_purchase',
+    description: 'Cabaret Summer Closing · 29/08 · 2× Early bird ulaznica',
     status: 'completed',
     amount: 84.8,
     amountNote: 'incl. service fee €8.00',
@@ -119,12 +143,13 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     organization: 'Nokturno',
     category: 'ordering',
     subtype: 'ordering_purchase',
+    description: 'ORD-2026-0044760 · 7 items · Table delivery Stol 4',
     status: 'completed',
     amount: 100.0,
     commissionRate: 3.0,
     commissionAmount: 3.0,
-    organizerNet: 97.0,
-    pleisNet: 2.0,
+    organizerNet: 95.5,
+    pleisNet: 3.5,
     pleisNetNote: 'gw cost −€1.00',
     paymentMethod: 'Card · Mastercard',
     settlementStatus: 'PENDING',
@@ -139,10 +164,12 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
         gross: 100.0,
         commissionRate: 3.0,
         commissionAmount: 3.0,
-        organizerNet: 97.0,
+        organizerNet: 95.5,
+        processingFeeAmount: 1.5,
+        processingFeeRate: 1.5,
         gatewayCostLabel: 'Gateway cost · 1%, Pleis cost',
         gatewayCostAmount: -1.0,
-        pleisNet: 2.0,
+        pleisNet: 3.5,
       },
       settlement: { track: 'payout', status: 'PENDING', batch: 'Not in a batch', eligibility: 'Delivered & paid — eligible' },
       fiscalization: {
@@ -161,15 +188,17 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     organization: 'PLEIS Cabaret',
     category: 'ordering',
     subtype: 'ordering_purchase',
+    description: 'ORD-2026-0044812 · 5 items · Table delivery Stol 6',
     status: 'completed',
     amount: 46.5,
     amountNote: '+ tip €4.00 · 0% Tg1',
     commissionRate: 3.0,
     commissionAmount: 1.8,
-    organizerNet: 48.71,
-    pleisNet: 1.28,
+    organizerNet: 47.94,
+    pleisNet: 2.05,
     pleisNetNote: 'gw cost −€0.51',
-    paymentMethod: 'Apple Pay',
+    paymentMethod: 'Card',
+    paymentSubNote: 'Apple Pay',
     settlementStatus: 'PENDING',
     settlementNote: 'Delivered & paid — eligible',
     fiscalizationStatus: 'NOT_FISCALIZED',
@@ -182,12 +211,12 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
         gross: 46.5,
         commissionRate: 3.0,
         commissionAmount: 1.8,
-        organizerNet: 48.71,
-        serviceFeeLabel: 'Tip · 0% Tg1',
-        serviceFeeAmount: 4.0,
+        organizerNet: 47.94,
+        processingFeeAmount: 0.76,
+        processingFeeRate: 1.5,
         gatewayCostLabel: 'Gateway cost · 1%, Pleis cost',
         gatewayCostAmount: -0.51,
-        pleisNet: 1.28,
+        pleisNet: 2.05,
       },
       settlement: { track: 'payout', status: 'PENDING', batch: 'Not in a batch', eligibility: 'Delivered & paid — eligible' },
       fiscalization: {
@@ -206,6 +235,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     organization: 'PLEIS Cabaret',
     category: 'ordering',
     subtype: 'ordering_purchase',
+    description: 'ORD-2026-0044801 · 4 items · Table delivery Stol 1',
     status: 'completed',
     amount: 38.2,
     commissionRate: 3.0,
@@ -223,7 +253,12 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
       buyer: { name: 'Guest', subtitle: 'No account on file' },
       organizer: CABARET_ORGANIZER,
       moneySplit: { gross: 38.2, commissionRate: 3.0, commissionAmount: 1.15, organizerNet: null, pleisNet: 1.15 },
-      settlement: { track: 'off_app_batch', status: 'PENDING', batch: 'Ready for off-app batch', eligibility: 'Delivered & paid — ready for off-app batch' },
+      settlement: {
+        track: 'off_app_batch',
+        status: 'PENDING',
+        batch: 'Ready for off-app batch',
+        eligibility: 'Delivered & paid — ready for off-app batch',
+      },
       fiscalization: { status: 'NOT_FISCALIZED', documentStatus: 'NOT_GENERATED', documents: [] },
       paymentAttempts: [{ index: 1, status: 'succeeded', detail: 'Cash · at venue · captured by Emir Softić · mobile_staff_app' }],
     }),
@@ -236,13 +271,14 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     organization: 'PLEIS Cabaret',
     category: 'ordering',
     subtype: 'ordering_purchase',
+    description: 'ORD-2026-0044802 · 5 items · Table delivery Stol 11',
     status: 'completed',
     amount: 61.0,
     commissionRate: 3.0,
     commissionAmount: 1.83,
     organizerNet: null,
     pleisNet: 1.83,
-    paymentMethod: 'Organizer POS',
+    paymentMethod: 'Card at the venue',
     paymentSubNote: 'Emir Softić · mobile_staff_app',
     settlementStatus: 'PENDING',
     settlementNote: 'Delivered & paid — ready for off-app batch',
@@ -253,7 +289,12 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
       buyer: { name: 'Guest', subtitle: 'No account on file' },
       organizer: CABARET_ORGANIZER,
       moneySplit: { gross: 61.0, commissionRate: 3.0, commissionAmount: 1.83, organizerNet: null, pleisNet: 1.83 },
-      settlement: { track: 'off_app_batch', status: 'PENDING', batch: 'Ready for off-app batch', eligibility: 'Delivered & paid — ready for off-app batch' },
+      settlement: {
+        track: 'off_app_batch',
+        status: 'PENDING',
+        batch: 'Ready for off-app batch',
+        eligibility: 'Delivered & paid — ready for off-app batch',
+      },
       fiscalization: { status: 'NOT_FISCALIZED', documentStatus: 'NOT_GENERATED', documents: [] },
       paymentAttempts: [{ index: 1, status: 'succeeded', detail: 'Organizer POS · captured by Emir Softić · mobile_staff_app' }],
     }),
@@ -266,17 +307,18 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     organization: 'PLEIS Cabaret',
     category: 'reservations',
     subtype: 'reservation_purchase',
+    description: 'RSV-3318 · VIP booth · min spend · 11/08/2026 22:00 · 2 guests',
     status: 'completed',
     amount: 50.0,
-    commissionRate: 0,
-    commissionAmount: 0,
-    organizerNet: null,
-    pleisNet: 0.0,
+    commissionRate: 3,
+    commissionAmount: 2,
+    organizerNet: 47.25,
+    pleisNet: 2.25,
     pleisNetNote: 'gw cost −€0.50',
     paymentMethod: 'Card · Visa',
-    settlementStatus: 'EXCLUDED',
-    settlementNote: 'VOUCHER_FUNDED · Automatic',
-    fiscalizationStatus: null,
+    settlementStatus: 'PENDING',
+    settlementNote: 'Prepayment pays out on its own · eligible at the end of the free cancellation window',
+    fiscalizationStatus: 'NOT_FISCALIZED',
     documents: ['CONF'],
     capturedAt: '03/08/2026 18:20',
     detail: detail({
@@ -284,20 +326,56 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
       organizer: CABARET_ORGANIZER,
       moneySplit: {
         gross: 50.0,
-        commissionRate: 0,
-        commissionAmount: 0,
-        organizerNet: null,
+        commissionRate: 3,
+        commissionAmount: 2,
+        organizerNet: 47.25,
+        processingFeeAmount: 0.75,
+        processingFeeRate: 1.5,
         gatewayCostLabel: 'Gateway cost · 1%, Pleis cost',
         gatewayCostAmount: -0.5,
-        pleisNet: 0.0,
+        pleisNet: 2.25,
       },
-      settlement: { status: 'EXCLUDED', eligibility: 'VOUCHER_FUNDED · Automatic' },
+      settlement: {
+        track: 'payout',
+        status: 'PENDING',
+        eligibility: 'Prepayment pays out on its own · eligible at the end of the free cancellation window',
+      },
       fiscalization: {
-        status: null,
-        documentStatus: '—',
+        status: 'NOT_FISCALIZED',
+        documentStatus: 'GENERATED',
         documents: [{ code: 'CONF', label: 'Booking confirmation CONF-4981', subtitle: 'Booking confirmation CONF-4981 · organizer key' }],
       },
-      paymentAttempts: [{ index: 1, status: 'succeeded', detail: 'Visa •• 4242 · webhook received · voucher funded, zero organizer payout' }],
+      paymentAttempts: [{ index: 1, status: 'succeeded', detail: 'Visa •• 4242 · webhook received' }],
+    }),
+  },
+  {
+    id: 'txn-702118',
+    transactionId: '702118',
+    reference: 'ORD-2026-0045011',
+    user: null,
+    organization: 'Alcatraz Zagreb',
+    category: 'ordering',
+    subtype: 'ordering_purchase',
+    description: 'ORD-2026-0045011 · 9 items · Counter pickup Šank',
+    status: 'completed',
+    amount: 84,
+    commissionRate: 3,
+    commissionAmount: 2.52,
+    organizerNet: null,
+    pleisNet: 2.52,
+    paymentMethod: 'Cash',
+    settlementStatus: 'PENDING',
+    settlementNote: 'Delivered & paid at the venue · commission owed',
+    fiscalizationStatus: 'NOT_FISCALIZED',
+    documents: [],
+    capturedAt: '09/08/2026 23:18',
+    detail: detail({
+      buyer: { name: 'Guest', subtitle: '' },
+      organizer: { name: 'Alcatraz Events j.d.o.o.', subtitle: 'Alcatraz Zagreb' },
+      moneySplit: { gross: 84, commissionRate: 3, commissionAmount: 2.52, organizerNet: null, pleisNet: 2.52 },
+      settlement: { track: 'off_app_batch', status: 'PENDING', eligibility: 'Delivered & paid at the venue · commission owed' },
+      fiscalization: { status: 'NOT_FISCALIZED', documentStatus: '—', documents: [] },
+      paymentAttempts: [],
     }),
   },
   {
@@ -605,31 +683,77 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
   },
 ];
 
-export const MOCK_STATS: TransactionStat[] = [
-  { key: 'totalTransactions', title: 'Total Transactions', value: '15', raise: '100%' },
-  { key: 'totalAmount', title: 'Total Amount', value: '€869.60', raise: '100%' },
-  { key: 'organizerPayouts', title: 'Organizer Payouts', value: '€436.48', raise: '100%' },
-  { key: 'pleisCommission', title: 'Pleis Commission', value: '€17.91', note: 'Pleis net €33.19 after gateway 1%', raise: '100%' },
-];
-
-export const MOCK_TOTAL_RECORDS = 67;
 export const MOCK_PAGE_SIZE = 15;
 export const MOCK_TIMEZONE_NOTE = 'All times Europe/Zagreb';
-export const MOCK_PAYOUTS_BATCHES_COUNT = 8;
+export const MOCK_ORGANIZER_NAME = CABARET_ORGANIZER.subtitle;
 
-const cloneExtra = (base: Transaction, offset: number): Transaction => {
-  const suffix = `-x${offset}`;
-  return { ...base, id: `${base.id}${suffix}`, transactionId: `${base.transactionId}${suffix}`, reference: `${base.reference}${suffix}` };
-};
+const additionalOrders = [
+  { gross: 22, commission: 0.33 },
+  { gross: 24, commission: 0.36 },
+  { gross: 26, commission: 0.39 },
+  { gross: 30, commission: 0.45 },
+  { gross: 32, commission: 0.48 },
+  { gross: 35, commission: 0.53 },
+  { gross: 40, commission: 0.6 },
+  { gross: 45, commission: 0.68 },
+  { gross: 49.6, commission: 0.78 },
+  { gross: 6.9, commission: 0.36, isCapturedOnline: true },
+];
 
-const buildAllTransactions = (): Transaction[] => {
-  const all = [...MOCK_TRANSACTIONS];
-  let offset = 0;
-  while (all.length < MOCK_TOTAL_RECORDS) {
-    all.push(cloneExtra(MOCK_TRANSACTIONS[offset % MOCK_TRANSACTIONS.length], offset));
-    offset += 1;
-  }
-  return all;
-};
+const additionalTransactions: Transaction[] = additionalOrders.map(({ gross, commission, isCapturedOnline }, index) => {
+  const transactionId = String(810201 + index);
+  const organizer = index % 2 ? CABARET_ORGANIZER : NOKTURNO_ORGANIZER;
+  const reference = `ORD-2026-00451${index}`;
+  const organizerNet = isCapturedOnline ? Math.round((gross - commission) * 100) / 100 : null;
+  const commissionRate = Math.round((commission / gross) * 10000) / 100;
+  const settlementNote = isCapturedOnline ? 'Delivered & paid — eligible' : 'Delivered & paid at the venue · commission owed';
 
-export const ALL_MOCK_TRANSACTIONS: Transaction[] = buildAllTransactions();
+  return {
+    id: `txn-${transactionId}`,
+    transactionId,
+    reference,
+    user: null,
+    organization: organizer.subtitle,
+    category: 'ordering',
+    subtype: 'ordering_purchase',
+    description: `${reference} · Counter pickup`,
+    status: 'completed',
+    amount: gross,
+    commissionRate,
+    commissionAmount: commission,
+    organizerNet,
+    pleisNet: commission,
+    paymentMethod: isCapturedOnline ? 'Card' : 'Cash',
+    settlementStatus: 'PENDING',
+    settlementNote,
+    fiscalizationStatus: 'NOT_FISCALIZED',
+    documents: [],
+    capturedAt: `${10 + index}/08/2026 21:15`,
+    detail: detail({
+      buyer: { name: 'Guest', subtitle: '' },
+      organizer,
+      moneySplit: { gross, commissionRate, commissionAmount: commission, organizerNet, pleisNet: commission },
+      settlement: { track: isCapturedOnline ? 'payout' : 'off_app_batch', status: 'PENDING', eligibility: settlementNote },
+      fiscalization: { status: 'NOT_FISCALIZED', documentStatus: '—', documents: [] },
+      paymentAttempts: [],
+    }),
+  };
+});
+
+export const ALL_MOCK_TRANSACTIONS: Transaction[] = [...MOCK_TRANSACTIONS, ...additionalTransactions].map((transaction) => {
+  const captured = transaction.capturedAt ?? undefined;
+  return {
+    ...transaction,
+    dates: {
+      created_at: captured ?? '19/07/2026 12:56',
+      updated_at: captured ?? '19/07/2026 13:00',
+      payout_eligible_at: transaction.settlementStatus === 'PENDING' || transaction.settlementStatus === 'PAID' ? captured : undefined,
+      settled_at: transaction.settlementStatus === 'PAID' ? '30/06/2026 12:00' : undefined,
+      fiscalized_at: transaction.fiscalizationStatus === 'FISCALIZED' ? captured : undefined,
+      document_generated_at: transaction.documents.length ? captured : undefined,
+      excluded_at: transaction.settlementStatus === 'EXCLUDED' ? captured : undefined,
+      ...transaction.dates,
+    },
+  };
+});
+export const MOCK_ORGANIZATIONS = [...new Set(ALL_MOCK_TRANSACTIONS.flatMap(({ organization }) => (organization ? [organization] : [])))].sort();
