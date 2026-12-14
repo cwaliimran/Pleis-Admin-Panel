@@ -251,6 +251,7 @@ export interface Transaction {
     startsAt: string;
     endsAt: string;
     tickets: {
+      id?: string;
       code: string;
       name: string;
       status: string;

@@ -60,8 +60,8 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
                 <InfoLine label="Venue" value={transaction.event.venue} />
                 <InfoLine label="Starts" value={transaction.event.startsAt} />
                 <InfoLine label="Ends" value={transaction.event.endsAt} />
-                {transaction.event.tickets.map((ticket) => (
-                  <div key={ticket.code} className="bg-muted/30 mt-2 rounded-lg border p-3">
+                {transaction.event.tickets.map((ticket, index) => (
+                  <div key={ticket.id || `${ticket.code}-${index}`} className="bg-muted/30 mt-2 rounded-lg border p-3">
                     <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       {ticket.code} · {ticket.name}
                       <CustomBadge variant={ticket.status === 'refunded' || reverse ? 'default' : 'success'}>{reverse ? 'refunded' : ticket.status}</CustomBadge>
