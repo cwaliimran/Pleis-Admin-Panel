@@ -8,7 +8,9 @@
     "prod:local": "dotenv run -f .env -- next dev --turbopack --port 4005",
     "build": "next build",
     "start": "next start -p ${PORT:-4003}",
-    "lint": "next lint"
+    "lint": "next lint",
+    "security:scan": "node scripts/security/scanRepo.js --all",
+    "security:hooks": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

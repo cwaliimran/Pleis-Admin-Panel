@@ -33,8 +33,14 @@ jobs:
           node-version: '24.x'
           cache: 'npm'
 
+      # Must stay before npm ci: nothing installs or deploys if this fails.
+      - name: Scan for malicious code
+        run: node scripts/security/scanRepo.js --all
+
+      # react-draft-wysiwyg declares peer react <=18; the app runs on React 19.
+      # The lockfile was resolved with legacy peer deps, so CI must match.
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --legacy-peer-deps
 
       - name: Build application
         run: npm run build
@@ -55,3 +61,20 @@ jobs:
           app-name: 'Pleis-frontend-prod'
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_ADMIN_PROD }}
           package: .next/standalone
+
+      # Fail the run if the app does not come up after the deploy (cold start included).
+      - name: Wait for admin panel to respond
+        run: |
+          URL="https://pleis-frontend-prod-beeze5chenaacvew.germanywestcentral-01.azurewebsites.net/"
+          echo "Waiting for $URL"
+          for i in $(seq 1 40); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$URL" || true)
+            if [ "$code" = "200" ]; then
+              echo "Admin panel healthy (HTTP 200) after attempt $i"
+              exit 0
+            fi
+            echo "Attempt $i/40: HTTP $code — waiting 15s..."
+            sleep 15
+          done
+          echo "Admin panel did not respond with 200 within 10 minutes"
+          exit 1

@@ -124,7 +124,7 @@ const OrganizerDashboard = () => {
         </div>
 
         {/* ---------------------------------------------------------------- */}
-        {/* Stats Cards                                                      */}
+        {/* Stats Cards */}
         {/* ---------------------------------------------------------------- */}
         <div className="mt-5 grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-x-4 md:gap-y-4 lg:grid-cols-3 xl:grid-cols-4">
           {stats.map((stat) => (
@@ -427,7 +427,7 @@ const OrganizerDashboard = () => {
         </div>
 
         {/* ---------------------------------------------------------------- */}
-        {/* Transaction History                                              */}
+        {/* Transaction History */}
         {/* ---------------------------------------------------------------- */}
         <div className="mt-5 grid grid-cols-12">
           <div className="col-span-12">
