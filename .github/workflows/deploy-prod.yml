@@ -46,6 +46,18 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
+      # A missing repository secret builds as an empty value without any error.
+      - name: Check build-time secrets
+        run: |
+          missing=0
+          for name in NEXT_PUBLIC_ADMIN_ACCESS_TOKEN NEXT_PUBLIC_PROJECT_KEY NEXT_PUBLIC_GOOGLE_MAPS_API_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository secret $name is empty or missing"
+              missing=1
+            fi
+          done
+          exit $missing
+
       - name: Build application
         run: npm run build
 
@@ -56,29 +68,46 @@ jobs:
           cp -r public .next/standalone/public
           mkdir -p .next/standalone/.next
           cp -r .next/static .next/standalone/.next/static
+          echo "BUILD_ID=$(cat .next/BUILD_ID)" >> "$GITHUB_ENV"
 
-      # App Service: startup command `HOSTNAME=0.0.0.0 node server.js`,
-      # SCM_DO_BUILD_DURING_DEPLOYMENT=false (package is already built).
+      # One zip of the whole package, hidden .next folder included.
+      - name: Zip standalone package
+        run: |
+          cd .next/standalone
+          zip -qr "$GITHUB_WORKSPACE/release.zip" .
+          cd "$GITHUB_WORKSPACE"
+          unzip -l release.zip | grep -q ".next/BUILD_ID" || { echo "::error::.next is missing from release.zip"; exit 1; }
+          ls -la release.zip
+
+      # clean: true deletes everything in wwwroot that is not in release.zip, so
+      # pages, chunks and node_modules from earlier deploys can never be served.
+      # App Service settings: SCM_DO_BUILD_DURING_DEPLOYMENT=false and
+      # ENABLE_ORYX_BUILD=false (package is already built),
+      # startup command `HOSTNAME=0.0.0.0 node server.js`.
       - name: Deploy to Azure Web App (Admin panel — Pleis-frontend-prod)
         uses: azure/webapps-deploy@v3
         with:
           app-name: 'Pleis-frontend-prod'
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_ADMIN_PROD }}
-          package: .next/standalone
+          package: release.zip
+          type: zip
+          clean: true
+          restart: true
 
-      # Fail the run if the app does not come up after the deploy (cold start included).
-      - name: Wait for admin panel to respond
+      # Fail the run unless the site serves the build made in this run
+      # (an HTTP 200 alone also passes when an old build is still served).
+      - name: Wait for the new build to be live
         run: |
-          URL="https://pleis-frontend-prod-beeze5chenaacvew.germanywestcentral-01.azurewebsites.net/"
-          echo "Waiting for $URL"
+          URL="https://pleis-frontend-prod-beeze5chenaacvew.germanywestcentral-01.azurewebsites.net/admin/login"
+          echo "Waiting for build $BUILD_ID at $URL"
           for i in $(seq 1 40); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$URL" || true)
-            if [ "$code" = "200" ]; then
-              echo "Admin panel healthy (HTTP 200) after attempt $i"
+            body=$(curl -s "$URL?deploy=$BUILD_ID-$i" || true)
+            if printf '%s' "$body" | grep -qF "$BUILD_ID"; then
+              echo "New build $BUILD_ID is live after attempt $i"
               exit 0
             fi
-            echo "Attempt $i/40: HTTP $code — waiting 15s..."
+            echo "Attempt $i/40: build $BUILD_ID not served yet — waiting 15s..."
             sleep 15
           done
-          echo "Admin panel did not respond with 200 within 10 minutes"
+          echo "::error::Site does not serve build $BUILD_ID after 10 minutes"
           exit 1
