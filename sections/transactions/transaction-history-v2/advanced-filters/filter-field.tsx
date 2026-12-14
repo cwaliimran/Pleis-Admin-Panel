@@ -4,9 +4,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FC } from 'react';
-import { FILTER_ACTIVE_SOLID } from '../config/theme';
 import SaBadge from './sa-badge';
 import { DateRangeValue, FilterFieldDef, FilterOption, FilterValue, FilterValues, RangeValue, TriState } from './types';
+import { filterOptionLabel } from '../../filter-label';
+import FilterOptionList from '../../filter-option-list';
 
 const FieldLabel: FC<{ label: string; superAdminOnly?: boolean }> = ({ label, superAdminOnly }) => (
   <div className="mb-1.5 flex items-center gap-1.5">
@@ -21,32 +22,11 @@ const PillGroup: FC<{ options: FilterOption[]; value: string[]; onChange: (value
   onChange,
   disabled,
 }) => (
-  <div className="flex flex-wrap gap-2">
-    {options.map((option) => {
-      const active = value.includes(option.value);
-      return (
-        <button
-          key={option.value}
-          type="button"
-          disabled={disabled}
-          aria-pressed={active}
-          onClick={() => onChange(active ? value.filter((v) => v !== option.value) : [...value, option.value])}
-          className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
-            active
-              ? FILTER_ACTIVE_SOLID
-              : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-transparent dark:text-gray-200 dark:hover:bg-gray-800'
-          }`}
-        >
-          {option.label}
-          {option.superAdminOnly && <SaBadge />}
-        </button>
-      );
-    })}
-  </div>
+  <FilterOptionList options={options} value={value} onChange={onChange} disabled={disabled} superAdminBadge={<SaBadge />} />
 );
 
 const TriStateControl: FC<{ value: TriState; onChange: (value: TriState) => void; disabled?: boolean }> = ({ value, onChange, disabled }) => (
-  <div className="inline-flex rounded-md border border-gray-300 p-0.5 dark:border-gray-600">
+  <div className="inline-flex rounded-md border border-gray-300 p-0.5 dark:border-neutral-700">
     {(['any', 'yes', 'no'] as TriState[]).map((option) => (
       <button
         key={option}
@@ -54,7 +34,7 @@ const TriStateControl: FC<{ value: TriState; onChange: (value: TriState) => void
         disabled={disabled}
         onClick={() => onChange(option)}
         className={`cursor-pointer rounded px-3 py-1 text-xs font-medium capitalize transition disabled:cursor-not-allowed disabled:opacity-40 ${
-          value === option ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
+          value === option ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-neutral-800'
         }`}
       >
         {option}
@@ -85,10 +65,10 @@ const FilterFieldControl: FC<FilterFieldControlProps> = ({ field, options, value
           <SelectTrigger aria-label={field.label} className="w-full cursor-pointer">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="dark:bg-secondary">
             {options?.map((option) => (
               <SelectItem key={option.value} value={option.value} className="cursor-pointer">
-                {option.label}
+                {filterOptionLabel(option)}
               </SelectItem>
             ))}
           </SelectContent>

@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { CategoryTypeCell, DocumentBadges, DocumentStatusLine, FiscalizationCell, SettlementCell } from './cell-parts';
 import { formatEuro, formatPercent, getPleisFees } from '../../forms/format';
 import { Transaction } from '../../types/types';
+import { openOnRowClick } from '../../../row-click';
 
 interface TransactionHistoryTableRowProps {
   item: Transaction;
@@ -55,7 +56,7 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({
   const refundable = canRefund(item, isOrganizer);
 
   return (
-    <TableRow className="hover:bg-muted/50" data-state={selected ? 'selected' : undefined}>
+    <TableRow className="hover:bg-muted/50 cursor-pointer" onClick={openOnRowClick(() => onView(item))} data-state={selected ? 'selected' : undefined}>
       <TableCell className="w-10 text-center">
         <Checkbox checked={selected} onCheckedChange={onToggleSelected} aria-label={`Select transaction ${item.transactionId}`} />
       </TableCell>
@@ -149,7 +150,7 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="dark:bg-secondary">
               <DropdownMenuItem onClick={() => onView(item)}>
                 <Eye />
                 View details

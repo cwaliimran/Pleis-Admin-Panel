@@ -33,7 +33,8 @@ const downloadCsv = (rows: SubscriptionTransaction[], filters: string[] = []) =>
   );
   // Filters v5 §2.6: the export records the filters it was made with.
   const filterLine = toCsvCell(`Filters: ${filters.length ? filters.join('; ') : 'none'}`);
-  const blob = new Blob([[filterLine, CSV_HEADERS.map(toCsvCell).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+  // Byte-order mark so Excel reads the file as UTF-8 (č, ć, š, ž, đ, €).
+  const blob = new Blob([`\uFEFF${[filterLine, CSV_HEADERS.map(toCsvCell).join(','), ...lines].join('\r\n')}\r\n`], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

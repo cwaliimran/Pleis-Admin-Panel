@@ -5,6 +5,7 @@ import { Eye } from 'lucide-react';
 import { FC } from 'react';
 import { LoyaltyEntry } from '../../types/types';
 import { BalanceCell, EntryTypeCell, PointsCell, RewardCell, ScopeCell, SourceCell, Stack, TimestampCell } from './cell-parts';
+import { openOnRowClick } from '../../../row-click';
 
 interface LoyaltyHistoryTableRowProps {
   item: LoyaltyEntry;
@@ -12,7 +13,7 @@ interface LoyaltyHistoryTableRowProps {
 }
 
 const LoyaltyHistoryTableRow: FC<LoyaltyHistoryTableRowProps> = ({ item, onView }) => (
-  <TableRow className="h-16 transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
+  <TableRow onClick={openOnRowClick(() => onView(item))} className="h-16 cursor-pointer transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
     <TableCell>
       <ScopeCell scope={item.scope} clubName={item.clubName} />
     </TableCell>

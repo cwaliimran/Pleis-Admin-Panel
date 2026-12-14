@@ -7,6 +7,7 @@ import { CHANGED_VIA_LABELS, TIMING_LABELS } from '../../config/config';
 import { formatEuro } from '../../forms/format';
 import { Order } from '../../types/types';
 import { FulfilmentCell, PaymentCell, SettlementCell } from './cell-parts';
+import { openOnRowClick } from '../../../row-click';
 
 interface OrderingHistoryTableRowProps {
   item: Order;
@@ -14,7 +15,7 @@ interface OrderingHistoryTableRowProps {
 }
 
 const OrderingHistoryTableRow: FC<OrderingHistoryTableRowProps> = ({ item, onView }) => (
-  <TableRow className="h-14 w-full transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
+  <TableRow onClick={openOnRowClick(() => onView(item))} className="h-14 w-full cursor-pointer transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
     <TableCell className="text-left">
       <p className="font-mono text-xs font-semibold">{item.orderReference}</p>
       <p className="text-xs text-gray-500 dark:text-gray-400">{item.stateLabel}</p>

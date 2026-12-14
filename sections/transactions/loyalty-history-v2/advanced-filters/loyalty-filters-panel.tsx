@@ -17,7 +17,7 @@ import { FilterValues, SavedFilterView } from './types';
 const SEARCH_SECTION_ID = 'search';
 const ALL_SECTION_IDS = [SEARCH_SECTION_ID, ...FILTER_SECTIONS.map((section) => section.id)];
 
-const CHIP_IDLE = 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-transparent dark:text-gray-200 dark:hover:bg-gray-800';
+const CHIP_IDLE = 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-neutral-700 dark:bg-transparent dark:text-gray-200 dark:hover:bg-neutral-800';
 
 interface LoyaltyFiltersPanelProps {
   open: boolean;
@@ -88,11 +88,11 @@ const LoyaltyFiltersPanel: FC<LoyaltyFiltersPanelProps> = ({ open, onOpenChange,
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="dark:bg-secondary flex w-full flex-col gap-0 p-0 sm:max-w-xl">
-        <SheetHeader className="border-b border-gray-200 px-5 py-4 dark:border-gray-700">
-          <SheetTitle className="text-lg">Filters — Loyalty history</SheetTitle>
+        <SheetHeader className="border-b border-gray-200 px-5 py-4 dark:border-neutral-800">
+          <SheetTitle className="text-xl font-bold">Filters — Loyalty history</SheetTitle>
         </SheetHeader>
 
-        <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-5 py-3 dark:border-gray-700">
+        <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-5 py-3 dark:border-neutral-800">
           <span className="text-muted-foreground mr-1 text-[11px] font-semibold tracking-wider uppercase">Saved views</span>
           {savedViews.map((savedView) => (
             <button
@@ -110,7 +110,7 @@ const LoyaltyFiltersPanel: FC<LoyaltyFiltersPanelProps> = ({ open, onOpenChange,
           <button
             type="button"
             onClick={handleSaveCurrentAsView}
-            className="cursor-pointer rounded-full border border-dashed border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+            className="cursor-pointer rounded-full border border-dashed border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-neutral-700 dark:text-gray-300 dark:hover:bg-neutral-800"
           >
             + Save current as view
           </button>
@@ -144,11 +144,11 @@ const LoyaltyFiltersPanel: FC<LoyaltyFiltersPanelProps> = ({ open, onOpenChange,
           ))}
         </div>
 
-        <SheetFooter className="flex-row gap-3 border-t border-gray-200 px-5 py-4 dark:border-gray-700">
-          <Button variant="outline" className="flex-1" onClick={handleClearAll}>
+        <SheetFooter className="grid grid-cols-2 gap-3 border-t border-gray-200 p-5 dark:border-neutral-800">
+          <Button variant="outline" className="h-12 font-bold" onClick={handleClearAll}>
             Clear all
           </Button>
-          <Button className="flex-1 bg-blue-600 text-white hover:bg-blue-700" onClick={handleApply}>
+          <Button className="h-12 bg-blue-600 font-bold text-white hover:bg-blue-700" onClick={handleApply}>
             Apply filters
           </Button>
         </SheetFooter>

@@ -20,7 +20,10 @@ export const formatSignedEuro = (value: number | null | undefined): string => {
 
 export const getPleisFees = (moneySplit: MoneySplit): number | undefined => {
   if (moneySplit.pleisGross != null) return moneySplit.pleisGross;
-  const fees = [moneySplit.commissionAmount, moneySplit.processingFeeAmount, moneySplit.serviceFeeAmount].filter((fee): fee is number => fee != null);
+  // Organizer view: a refund they caused also charges them its processing fee (P2; Q&A-5 #13).
+  const fees = [moneySplit.commissionAmount, moneySplit.processingFeeAmount, moneySplit.serviceFeeAmount, moneySplit.refundProcessingFeeAmount].filter(
+    (fee): fee is number => fee != null
+  );
   return fees.length ? fees.reduce((total, fee) => total + Math.round(fee * 100), 0) / 100 : undefined;
 };
 

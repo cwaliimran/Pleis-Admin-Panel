@@ -9,6 +9,7 @@ import { Transaction, TransactionDocument } from '../../types/types';
 import { FiscalizationCell, SettlementCell } from '../table/cell-parts';
 import { DetailSection, InfoLine, PaymentAttemptRow } from '../table/detail-parts';
 import TransactionDocuments from '../table/transaction-documents';
+import { CostRowSection, OrderSection, RefundRows, ReservationSection, ReverseSection } from './transaction-content';
 
 interface TransactionDetailModalProps {
   open: boolean;
@@ -25,8 +26,12 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
   const documentsRef = useRef<HTMLDivElement>(null);
   if (!transaction) return null;
 
-  const { moneySplit, parties, settlement, fiscalization, paymentAttempts, refund, linkedRows } = transaction.detail;
+  const { moneySplit, parties, settlement, fiscalization, paymentAttempts, refund, linkedRows, content, reverse, refunds } = transaction.detail;
   const moduleLabel = CATEGORY_CONFIG[transaction.category].label;
+  // Rows already shown as refunds are not repeated under "Linked rows".
+  const refundIds = new Set([...(refunds ?? []).map((row) => row.id), reverse?.reversesEntryId].filter(Boolean));
+  const otherLinked = (linkedRows ?? []).filter((linked) => !refundIds.has(linked.id));
+  const refundPrefix = reverse ? 'Refund · ' : '';
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -45,7 +50,10 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
         </DialogHeader>
 
         <div className="min-h-0 flex-1 divide-y overflow-y-auto px-5 sm:px-6">
-          <DetailSection title={transaction.event ? 'Event and tickets' : moduleLabel}>
+          {content?.kind === 'cost' && <CostRowSection content={content} />}
+          {content?.kind === 'order' && <OrderSection content={content} refund={!!reverse || transaction.status === 'refunded'} />}
+          {content?.kind === 'reservation' && <ReservationSection content={content} refund={!!reverse || transaction.status === 'refunded'} />}
+          <DetailSection title={transaction.event ? `${refundPrefix}Event and tickets` : content ? 'Reference' : moduleLabel}>
             {transaction.event ? (
               <>
                 <InfoLine label="Event" value={transaction.event.name} />
@@ -56,7 +64,7 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
                   <div key={ticket.code} className="bg-muted/30 mt-2 rounded-lg border p-3">
                     <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       {ticket.code} · {ticket.name}
-                      <CustomBadge variant="success">{ticket.status}</CustomBadge>
+                      <CustomBadge variant={ticket.status === 'refunded' || reverse ? 'default' : 'success'}>{reverse ? 'refunded' : ticket.status}</CustomBadge>
                     </div>
                     <InfoLine label="Price paid" value={formatEuro(ticket.price)} />
                     <InfoLine label="Service fee" value={formatEuro(ticket.serviceFee)} />
@@ -67,6 +75,7 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
                     <InfoLine label="Resale protection" value={ticket.resaleProtection} />
                   </div>
                 ))}
+                {transaction.event.tickets.length === 0 && <InfoLine label="Tickets" value="No ticket records found for this order" />}
               </>
             ) : (
               <InfoLine label="Description" value={transaction.description || transaction.subtype?.replaceAll('_', ' ')} />
@@ -76,7 +85,11 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
 
           <DetailSection title="Buyer and billing">
             <InfoLine label="Billing type" value={transaction.billing?.type} />
-            <InfoLine label="Name" value={parties.buyer.name || transaction.user?.name || 'Guest'} />
+            <InfoLine
+              label={transaction.billing?.type === 'Company' ? 'Company' : 'Name'}
+              value={transaction.billing?.name || parties.buyer.name || transaction.user?.name || 'Guest'}
+            />
+            <InfoLine label="OIB" value={transaction.billing?.oib} />
             <InfoLine label="Billing contact" value={parties.buyer.subtitle || transaction.user?.email} />
             <InfoLine label="Address" value={transaction.billing?.address} />
             <InfoLine label="Language" value={transaction.billing?.language} />
@@ -158,7 +171,9 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
             </div>
           </DetailSection>
 
-          {transaction.status !== 'failed' && (
+          {reverse && <ReverseSection reverse={reverse} isOrganizer={isOrganizer} />}
+
+          {!reverse && content?.kind !== 'cost' && transaction.status !== 'failed' && (
             <DetailSection title="Refund">
               <InfoLine
                 label="Status"
@@ -174,12 +189,13 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
               <InfoLine label="Caused by" value={refund?.causedBy ?? undefined} />
               <InfoLine label="Reason" value={refund?.reasonCode?.replaceAll('_', ' ')} />
               <InfoLine label="Refund ID" value={refund?.number ?? undefined} />
+              {!!refunds?.length && <RefundRows refunds={refunds} />}
             </DetailSection>
           )}
 
-          {!!linkedRows?.length && (
+          {!!otherLinked.length && (
             <DetailSection title="Linked rows">
-              {linkedRows.map((linked) => (
+              {otherLinked.map((linked) => (
                 <InfoLine
                   key={linked.id}
                   label={linked.transactionType?.replaceAll('_', ' ') || 'Row'}

@@ -42,8 +42,8 @@ const SubscriptionFiltersPanel: FC<SubscriptionFiltersPanelProps> = ({ open, onO
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="dark:bg-secondary flex w-full flex-col gap-0 p-0 sm:max-w-md">
-        <SheetHeader className="border-b border-gray-200 dark:border-gray-700">
-          <SheetTitle>Filters</SheetTitle>
+        <SheetHeader className="border-b border-gray-200 dark:border-neutral-800">
+          <SheetTitle className="text-xl font-bold">Filters</SheetTitle>
         </SheetHeader>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-4">
@@ -57,11 +57,11 @@ const SubscriptionFiltersPanel: FC<SubscriptionFiltersPanelProps> = ({ open, onO
           ))}
         </div>
 
-        <SheetFooter className="grid grid-cols-2 gap-2 border-t border-gray-200 dark:border-gray-700">
-          <Button variant="outline" onClick={handleClearAll}>
+        <SheetFooter className="grid grid-cols-2 gap-3 border-t border-gray-200 p-5 dark:border-neutral-800">
+          <Button variant="outline" className="h-12 font-bold" onClick={handleClearAll}>
             Clear all
           </Button>
-          <Button className="bg-blue-600 text-white hover:bg-blue-700" onClick={handleApply}>
+          <Button className="h-12 bg-blue-600 font-bold text-white hover:bg-blue-700" onClick={handleApply}>
             Apply filters
           </Button>
         </SheetFooter>

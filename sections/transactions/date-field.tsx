@@ -57,7 +57,7 @@ const DateField = ({
             </span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="start" className="w-[min(19rem,var(--radix-popover-content-available-width))] p-0">
+        <PopoverContent align="start" className="dark:bg-secondary w-[min(19rem,var(--radix-popover-content-available-width))] p-0">
           <Calendar
             className="w-full"
             classNames={{ root: 'w-full', month_grid: 'w-full table-fixed border-collapse' }}

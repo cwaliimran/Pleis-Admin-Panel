@@ -18,7 +18,7 @@ import { FilterValue, FilterValues, SavedFilterView } from './types';
 const SEARCH_SECTION_ID = 'search';
 
 const CHIP_BASE = 'flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition';
-const CHIP_INACTIVE = 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800';
+const CHIP_INACTIVE = 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-neutral-800 dark:text-gray-300 dark:hover:bg-gray-800';
 
 interface ReservationFiltersPanelProps {
   open: boolean;
@@ -86,11 +86,11 @@ const ReservationFiltersPanel: FC<ReservationFiltersPanelProps> = ({ open, onOpe
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="dark:bg-secondary flex w-full flex-col gap-0 p-0 sm:max-w-xl">
-        <SheetHeader className="border-b border-gray-200 dark:border-gray-700">
-          <SheetTitle>Filters — Reservations</SheetTitle>
+        <SheetHeader className="border-b border-gray-200 dark:border-neutral-800">
+          <SheetTitle className="text-xl font-bold">Filters — Reservations</SheetTitle>
         </SheetHeader>
 
-        <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-gray-700">
+        <div className="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3 dark:border-neutral-800">
           <span className="text-muted-foreground mr-1 text-xs font-semibold tracking-wide uppercase">Saved views</span>
           {savedViews.map((view) => (
             <button
@@ -147,11 +147,11 @@ const ReservationFiltersPanel: FC<ReservationFiltersPanelProps> = ({ open, onOpe
           ))}
         </div>
 
-        <SheetFooter className="grid grid-cols-2 gap-3 border-t border-gray-200 dark:border-gray-700">
-          <Button variant="outline" onClick={handleClearAll}>
+        <SheetFooter className="grid grid-cols-2 gap-3 border-t border-gray-200 p-5 dark:border-neutral-800">
+          <Button variant="outline" className="h-12 font-bold" onClick={handleClearAll}>
             Clear all
           </Button>
-          <Button className="bg-blue-600 text-white hover:bg-blue-700" onClick={handleApply}>
+          <Button className="h-12 bg-blue-600 font-bold text-white hover:bg-blue-700" onClick={handleApply}>
             Apply filters
           </Button>
         </SheetFooter>

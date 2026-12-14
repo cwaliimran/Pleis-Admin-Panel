@@ -1,11 +1,11 @@
 import { Ticket } from '../../types/types';
 
 export const DATE_BASIS_OPTIONS = [
-  { value: 'created_at', label: 'Created · created_at' },
-  { value: 'event_start_at', label: 'Event start · event start' },
-  { value: 'event_end_at', label: 'Event end · event end' },
-  { value: 'superseded_at', label: 'Superseded · superseded_at' },
-  { value: 'scanned_at', label: 'Last scan · last scan time' },
+  { value: 'created_at', label: 'Created' },
+  { value: 'event_start_at', label: 'Event start' },
+  { value: 'event_end_at', label: 'Event end' },
+  { value: 'superseded_at', label: 'Superseded' },
+  { value: 'scanned_at', label: 'Last scan' },
 ];
 
 export const matchesSearch = (ticket: Ticket, query: string): boolean => {

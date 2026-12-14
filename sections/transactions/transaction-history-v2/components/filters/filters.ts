@@ -3,14 +3,14 @@ import { capturedTimestamp } from '../../forms/format';
 import { Transaction, TransactionDateBasis } from '../../types/types';
 
 export const DATE_BASIS_OPTIONS = [
-  { value: 'captured_at', label: 'Captured · captured_at' },
-  { value: 'created_at', label: 'Created · created_at' },
-  { value: 'updated_at', label: 'Updated · updated_at' },
-  { value: 'payout_eligible_at', label: 'Service completed · payout_eligible_at' },
-  { value: 'settled_at', label: 'Settled · settled_at' },
-  { value: 'fiscalized_at', label: 'Fiscalized · fiscalized_at' },
-  { value: 'document_generated_at', label: 'Document generated · document_generated_at' },
-  { value: 'excluded_at', label: 'Excluded · excluded_at' },
+  { value: 'captured_at', label: 'Captured' },
+  { value: 'created_at', label: 'Created' },
+  { value: 'updated_at', label: 'Updated' },
+  { value: 'payout_eligible_at', label: 'Service completed' },
+  { value: 'settled_at', label: 'Settled' },
+  { value: 'fiscalized_at', label: 'Fiscalized' },
+  { value: 'document_generated_at', label: 'Document generated' },
+  { value: 'excluded_at', label: 'Excluded' },
 ];
 
 export const matchesDateRange = (transaction: Transaction, dateBasis: string, from: string, to: string): boolean => {

@@ -1,6 +1,6 @@
 import { LoyaltyEntry } from '../../types/types';
 
-export const DATE_BASIS_OPTIONS = [{ value: 'created_at', label: 'Created · created_at' }];
+export const DATE_BASIS_OPTIONS = [{ value: 'created_at', label: 'Created' }];
 
 export const getDateBasisName = (basis: string): string => DATE_BASIS_OPTIONS.find((option) => option.value === basis)?.label.split(' · ')[0] ?? basis;
 

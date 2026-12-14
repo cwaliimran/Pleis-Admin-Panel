@@ -122,6 +122,82 @@ export interface LinkedRow {
   capturedAt: string | null;
 }
 
+/** Order content (ordering_log + order_item_log). */
+export interface OrderContent {
+  kind: 'order';
+  orderNumber?: string;
+  status?: string;
+  delivery?: string;
+  table?: string;
+  items: { name: string; quantity: number; unitPrice: number; lineTotal: number; vat?: string; delivered?: boolean }[];
+  combos: { name: string; quantity: number; lineTotal: number; items: string[] }[];
+  subtotal: number;
+  tip?: number;
+  voucher?: number;
+  total: number;
+  paidAt?: string;
+}
+
+/** Reservation content (reservation_log) and its voucher. */
+export interface ReservationContent {
+  kind: 'reservation';
+  bookingId?: string;
+  type?: string;
+  venue?: string;
+  arrival?: string;
+  guests?: number;
+  tables?: number;
+  occasion?: string;
+  notes?: string;
+  contact?: string;
+  status?: string;
+  prepaid?: number;
+  freeCancellationUntil?: string;
+  checkedIn?: string;
+  noShow?: string;
+  voucher?: { code: string; status?: string; balance: number; initial: number; used: number };
+}
+
+/** Commission / penalty / carry row: nothing captured, explained line by line. */
+export interface CostRowContent {
+  kind: 'cost';
+  title: string;
+  lines: [string, string][];
+}
+
+/** Reverse row: what it reverses and what it cost (prototype v12.8 refund section). */
+export interface ReverseDetail {
+  reversesEntryId: string | null;
+  reversesType?: TransactionType | null;
+  reversesAmount?: number | null;
+  reversesStatus?: TransactionStatus;
+  refundNumber: string | null;
+  reason: string | null;
+  note?: string;
+  cause: RefundCause | null;
+  channel: string | null;
+  partRefunded: number | null;
+  refundedToGuest: number | null;
+  voucherReleased?: number;
+  cancelFee?: number;
+  refundProcessingFee?: number;
+  commissionReturned: number | null;
+  gatewayCost: number | null;
+  organizerNet: number | null;
+  status: TransactionStatus | null;
+}
+
+/** A reverse row listed on its original. */
+export interface RefundRow {
+  id: string;
+  refundNumber: string | null;
+  reason: string | null;
+  cause: RefundCause | null;
+  amount: number | null;
+  status: TransactionStatus;
+  capturedAt: string | null;
+}
+
 export interface FiscalizationDetail {
   status: FiscalizationStatus;
   documentStatus: string;
@@ -141,6 +217,9 @@ export interface TransactionDetail {
   refund?: RefundDetail;
   linkedRows?: LinkedRow[];
   paymentComposition?: { type: string; amount: number }[];
+  content?: OrderContent | ReservationContent | CostRowContent;
+  reverse?: ReverseDetail;
+  refunds?: RefundRow[];
 }
 
 export interface Transaction {
@@ -180,11 +259,11 @@ export interface Transaction {
       vat: string;
       holder: string;
       ownership: string;
-      scans: number;
+      scans: number | string;
       resaleProtection: string;
     }[];
   };
-  billing?: { type: string; address: string; language: string; source: string };
+  billing?: { type: string; name?: string; oib?: string; address: string; language: string; source: string };
   status: TransactionStatus;
   amount: number;
   amountNote?: string;

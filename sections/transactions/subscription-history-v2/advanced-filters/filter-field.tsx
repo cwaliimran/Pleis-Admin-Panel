@@ -4,31 +4,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FC } from 'react';
-import { FILTER_ACTIVE_SOLID } from '../config/theme';
 import DatePicker from './date-picker';
 import SaBadge from './sa-badge';
 import { DateRangeValue, FilterFieldDef, FilterOption, FilterValue, RangeValue } from './types';
+import { filterOptionLabel } from '../../filter-label';
+import FilterOptionList from '../../filter-option-list';
 
 const PillGroup: FC<{ options: FilterOption[]; value: string[]; onChange: (value: string[]) => void }> = ({ options, value, onChange }) => (
-  <div className="flex flex-wrap gap-2">
-    {options.map((option) => {
-      const active = value.includes(option.value);
-      return (
-        <button
-          key={option.value}
-          type="button"
-          onClick={() => onChange(active ? value.filter((v) => v !== option.value) : [...value, option.value])}
-          className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition ${
-            active
-              ? FILTER_ACTIVE_SOLID
-              : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-transparent dark:text-gray-200 dark:hover:bg-gray-800'
-          }`}
-        >
-          {option.label}
-        </button>
-      );
-    })}
-  </div>
+  <FilterOptionList options={options} value={value} onChange={onChange} />
 );
 
 const FilterFieldControl: FC<{ field: FilterFieldDef; value: FilterValue; onChange: (value: FilterValue) => void }> = ({ field, value, onChange }) => {
@@ -42,10 +25,10 @@ const FilterFieldControl: FC<{ field: FilterFieldDef; value: FilterValue; onChan
           <SelectTrigger className="w-full cursor-pointer">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="dark:bg-secondary">
             {field.options?.map((option) => (
               <SelectItem key={option.value} value={option.value} className="cursor-pointer">
-                {option.label}
+                {filterOptionLabel(option)}
               </SelectItem>
             ))}
           </SelectContent>

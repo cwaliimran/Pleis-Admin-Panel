@@ -80,8 +80,8 @@ const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, v
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="dark:bg-secondary flex w-full flex-col gap-0 p-0 sm:max-w-xl md:max-w-2xl">
-        <SheetHeader className="border-b border-gray-200 dark:border-gray-700">
-          <SheetTitle>Filters — Ticketing</SheetTitle>
+        <SheetHeader className="border-b border-gray-200 dark:border-neutral-800">
+          <SheetTitle className="text-xl font-bold">Filters — Ticketing</SheetTitle>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-4">
@@ -95,7 +95,7 @@ const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, v
               placeholder="Ticket ID, Billko item code, owner name or email, event"
             />
           </div>
-          <div className="border-b border-gray-200 py-4 dark:border-gray-700">
+          <div className="border-b border-gray-200 py-4 dark:border-neutral-800">
             <p className="text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase">Saved views</p>
             <div className="flex flex-wrap items-center gap-2">
               {savedViews.map((savedView) => (
@@ -106,7 +106,7 @@ const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, v
                   className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                     activeViewId === savedView.id
                       ? FILTER_ACTIVE_SOFT
-                      : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-transparent dark:text-gray-200 dark:hover:bg-gray-800'
+                      : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50 dark:border-neutral-700 dark:bg-transparent dark:text-gray-200 dark:hover:bg-neutral-800'
                   }`}
                 >
                   {savedView.starred && <Star className="h-3 w-3 fill-current text-amber-500" />}
@@ -116,7 +116,7 @@ const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, v
               <button
                 type="button"
                 onClick={handleSaveCurrentAsView}
-                className="cursor-pointer rounded-full border border-dashed border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="cursor-pointer rounded-full border border-dashed border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-neutral-700 dark:text-gray-300 dark:hover:bg-neutral-800"
               >
                 + Save current as view
               </button>
@@ -136,11 +136,11 @@ const TicketFiltersPanel: FC<TicketFiltersPanelProps> = ({ open, onOpenChange, v
           ))}
         </div>
 
-        <SheetFooter className="flex-row justify-end gap-2 border-t border-gray-200 dark:border-gray-700">
-          <Button variant="outline" onClick={handleClearAll}>
+        <SheetFooter className="grid grid-cols-2 gap-3 border-t border-gray-200 p-5 dark:border-neutral-800">
+          <Button variant="outline" className="h-12 font-bold" onClick={handleClearAll}>
             Clear all
           </Button>
-          <Button className="bg-blue-600 text-white hover:bg-blue-700" onClick={handleApply}>
+          <Button className="h-12 bg-blue-600 font-bold text-white hover:bg-blue-700" onClick={handleApply}>
             Apply filters
           </Button>
         </SheetFooter>

@@ -17,11 +17,11 @@ interface SectionShellProps {
 }
 
 export const SectionShell: FC<SectionShellProps> = ({ label, countLabel, open, onToggle, superAdminOnly, helperText, children }) => (
-  <div className="border-b border-gray-200 dark:border-gray-700">
+  <div className="border-b border-gray-200 dark:border-neutral-800">
     <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full cursor-pointer items-center justify-between gap-3 py-4 text-left">
       <span className="flex items-center gap-2">
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
-        <span className="font-semibold">{label}</span>
+        <span className="text-base font-bold">{label}</span>
         {superAdminOnly && <SaBadge />}
         {helperText && <span className="text-muted-foreground text-xs">{helperText}</span>}
       </span>

@@ -28,7 +28,7 @@ const DatePicker: FC<DatePickerProps> = ({ value, onChange, placeholder, ariaLab
           <CalendarIcon className="text-muted-foreground size-4" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-0">
+      <PopoverContent align="start" className="dark:bg-secondary w-auto p-0">
         <Calendar
           mode="single"
           selected={selected}

@@ -13,7 +13,7 @@ interface FilterSectionProps {
 }
 
 const FilterSection: FC<FilterSectionProps> = ({ label, shownCount, totalCount, open, onToggle, children }) => (
-  <section className="border-b border-gray-200 last:border-b-0 dark:border-gray-700">
+  <section className="border-b border-gray-200 last:border-b-0 dark:border-neutral-800">
     <button
       type="button"
       aria-expanded={open}
@@ -22,7 +22,7 @@ const FilterSection: FC<FilterSectionProps> = ({ label, shownCount, totalCount, 
     >
       <span className="flex items-center gap-2">
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${open ? '' : '-rotate-90'}`} />
-        <span className="font-semibold">{label}</span>
+        <span className="text-base font-bold">{label}</span>
       </span>
       <span className="text-muted-foreground text-xs">
         {shownCount} of {totalCount}

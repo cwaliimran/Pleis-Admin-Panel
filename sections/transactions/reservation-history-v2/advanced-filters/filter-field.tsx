@@ -7,8 +7,9 @@ import { FC } from 'react';
 import { FILTER_ACTIVE_SOLID } from '../config/theme';
 import SaBadge from './sa-badge';
 import { FilterFieldDef, FilterOption, FilterValue, RangeValue, TriState } from './types';
+import { filterOptionLabel } from '../../filter-label';
+import FilterOptionList from '../../filter-option-list';
 
-const INACTIVE_CHIP = 'border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800';
 
 const TRISTATE_OPTIONS: { value: TriState; label: string }[] = [
   { value: 'any', label: 'Any' },
@@ -17,26 +18,11 @@ const TRISTATE_OPTIONS: { value: TriState; label: string }[] = [
 ];
 
 const PillGroup: FC<{ options: FilterOption[]; value: string[]; onChange: (value: string[]) => void }> = ({ options, value, onChange }) => (
-  <div className="flex flex-wrap gap-2">
-    {options.map((option) => {
-      const active = value.includes(option.value);
-      return (
-        <button
-          key={option.value}
-          type="button"
-          aria-pressed={active}
-          onClick={() => onChange(active ? value.filter((item) => item !== option.value) : [...value, option.value])}
-          className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition ${active ? FILTER_ACTIVE_SOLID : INACTIVE_CHIP}`}
-        >
-          {option.label}
-        </button>
-      );
-    })}
-  </div>
+  <FilterOptionList options={options} value={value} onChange={onChange} />
 );
 
 const TriStateControl: FC<{ value: TriState; onChange: (value: TriState) => void }> = ({ value, onChange }) => (
-  <div className="inline-flex rounded-md border border-gray-300 p-0.5 dark:border-gray-700">
+  <div className="inline-flex rounded-md border border-gray-300 p-0.5 dark:border-neutral-800">
     {TRISTATE_OPTIONS.map((option) => (
       <button
         key={option.value}
@@ -44,10 +30,10 @@ const TriStateControl: FC<{ value: TriState; onChange: (value: TriState) => void
         aria-pressed={value === option.value}
         onClick={() => onChange(option.value)}
         className={`cursor-pointer rounded px-3 py-1 text-xs font-medium transition ${
-          value === option.value ? FILTER_ACTIVE_SOLID : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
+          value === option.value ? FILTER_ACTIVE_SOLID : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-neutral-800'
         }`}
       >
-        {option.label}
+        {filterOptionLabel(option)}
       </button>
     ))}
   </div>
@@ -78,10 +64,10 @@ const FilterControl: FC<{ field: FilterFieldDef; value: FilterValue; onChange: (
           <SelectTrigger className="w-full cursor-pointer">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="dark:bg-secondary">
             {field.options?.map((option) => (
               <SelectItem key={option.value} value={option.value} className="cursor-pointer">
-                {option.label}
+                {filterOptionLabel(option)}
               </SelectItem>
             ))}
           </SelectContent>

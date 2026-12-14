@@ -439,7 +439,7 @@ const RefundTransactionModal: FC<RefundTransactionModalProps> = ({ open, transac
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select a reason" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="dark:bg-secondary">
                     {context.reasons.map((r) => (
                       <SelectItem key={r.code} value={r.code}>
                         {r.label}

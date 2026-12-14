@@ -24,9 +24,9 @@ const HistoryDateFilters: FC<HistoryDateFiltersProps> = ({ options, dateBasis, o
         <SelectTrigger id="history-date-basis" className="w-full cursor-pointer">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent position="popper" align="start" className="min-w-(--radix-select-trigger-width)">
+        <SelectContent position="popper" align="start" className="dark:bg-secondary min-w-(--radix-select-trigger-width)">
           {options.map(({ value, label }) => (
-            <SelectItem key={value} value={value}>
+            <SelectItem key={value} value={value} className="cursor-pointer dark:focus:bg-white/10">
               {label}
             </SelectItem>
           ))}

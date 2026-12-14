@@ -113,7 +113,8 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
 
   const statCards: TransactionStat[] = [
     { key: 'count', title: 'Total transactions', value: Number(stats.count ?? 0).toLocaleString() },
-    { key: 'gross', title: 'Total amount', value: formatEuro(stats.gross ?? 0) },
+    // Sum of the positive amount of each row + tips; refunds do not reduce it (Q&A-5 #15).
+    { key: 'gross', title: 'Total amount', value: formatEuro(stats.totalAmount ?? stats.gross ?? 0) },
     { key: 'organizerNet', title: 'Organizer net', value: formatEuro(stats.organizerNet ?? 0) },
     ...(!isOrganizer ? [{ key: 'pleisGross', title: 'Pleis gross', value: formatEuro(stats.pleisGross ?? 0) }] : []),
   ];

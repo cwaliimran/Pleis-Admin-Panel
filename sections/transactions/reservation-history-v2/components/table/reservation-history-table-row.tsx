@@ -5,6 +5,7 @@ import { Eye } from 'lucide-react';
 import { FC } from 'react';
 import { Reservation } from '../../types/types';
 import { ConditionCell, StatusCell, VoucherCell } from './cell-parts';
+import { openOnRowClick } from '../../../row-click';
 
 interface ReservationHistoryTableRowProps {
   item: Reservation;
@@ -12,7 +13,7 @@ interface ReservationHistoryTableRowProps {
 }
 
 const ReservationHistoryTableRow: FC<ReservationHistoryTableRowProps> = ({ item, onView }) => (
-  <TableRow className="h-14 w-full transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
+  <TableRow onClick={openOnRowClick(() => onView(item))} className="h-14 w-full cursor-pointer transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
     <TableCell className="text-left">
       <p className="font-medium">{item.reservationId}</p>
       <p className="text-xs text-gray-500 dark:text-gray-400">

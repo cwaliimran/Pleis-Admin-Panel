@@ -6,6 +6,7 @@ import { FC } from 'react';
 import { formatEuro } from '../../forms/format';
 import { Ticket } from '../../types/types';
 import { SettlementCell, StatusCell, TicketTypeCell } from './cell-parts';
+import { openOnRowClick } from '../../../row-click';
 
 interface TicketingHistoryTableRowProps {
   item: Ticket;
@@ -13,7 +14,7 @@ interface TicketingHistoryTableRowProps {
 }
 
 const TicketingHistoryTableRow: FC<TicketingHistoryTableRowProps> = ({ item, onView }) => (
-  <TableRow className="h-14">
+  <TableRow onClick={openOnRowClick(() => onView(item))} className="h-14 cursor-pointer transition-colors hover:bg-[#f5f5f5] dark:hover:bg-[#272727]/50">
     <TableCell className="text-left">
       <p className="font-medium">{item.ticketId}</p>
       <p className="text-muted-foreground text-xs">{item.billkoItemCode || '—'}</p>
