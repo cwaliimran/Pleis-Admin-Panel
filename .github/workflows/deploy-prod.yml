@@ -1,0 +1,57 @@
+name: Build and Deploy Admin Panel to Azure - Pleis-frontend-prod
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+# A newer push replaces a deploy that is still running.
+concurrency:
+  group: admin-panel-prod
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    # NEXT_PUBLIC_* values are baked into the bundle at build time.
+    # .env files are gitignored, so they are set here (they are public anyway).
+    env:
+      NEXT_PUBLIC_API_URL: https://api.pleis.app/api/v1/
+      NEXT_PUBLIC_NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: 1
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build application
+        run: npm run build
+
+      # next build (output: 'standalone') leaves a self-contained server in
+      # .next/standalone; static assets and public/ must be copied next to it.
+      - name: Assemble standalone package
+        run: |
+          cp -r public .next/standalone/public
+          mkdir -p .next/standalone/.next
+          cp -r .next/static .next/standalone/.next/static
+
+      # App Service: startup command `HOSTNAME=0.0.0.0 node server.js`,
+      # SCM_DO_BUILD_DURING_DEPLOYMENT=false (package is already built).
+      - name: Deploy to Azure Web App (Admin panel — Pleis-frontend-prod)
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: 'Pleis-frontend-prod'
+          publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_ADMIN_PROD }}
+          package: .next/standalone
