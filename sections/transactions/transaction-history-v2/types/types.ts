@@ -93,6 +93,22 @@ export interface MoneySplit {
   cancelFeeAmount?: number;
   /** Where the snapshotted rates came from (superadmin only). */
   rateSource?: string | null;
+  /** Reservation prepayment: its commission row, written at check-in or no-show. */
+  reservationCommission?: ReservationCommission;
+}
+
+export interface ReservationCommission {
+  state: 'pending' | 'charged' | 'not_charged';
+  amount: number | null;
+  rate: number | null;
+  floor: number | null;
+  cap: number | null;
+  chargedAt: string | null;
+  chargedOn: string | null;
+  status: string | null;
+  /** The split once the commission is charged. */
+  organizerNet: number | null;
+  pleisNet: number | null;
 }
 
 export interface SettlementDetail {
