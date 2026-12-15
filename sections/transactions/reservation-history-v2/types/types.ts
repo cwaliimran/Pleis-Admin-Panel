@@ -44,6 +44,8 @@ export interface ReservationDetail {
 
 export interface Reservation {
   id: string;
+  /** The reservation document id (the ledger row's orderId). */
+  reservationDocId?: string;
   reservationId: string;
   guestName: string;
   action: ReservationAction;

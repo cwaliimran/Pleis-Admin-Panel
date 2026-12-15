@@ -18,6 +18,7 @@ import { FilterValues, getDefaultFilterValues } from './advanced-filters';
 import ExcludeTransactionModal from './components/modals/exclude-transaction-modal';
 import RefundTransactionModal from './components/modals/refund-transaction-modal';
 import ChargebackTransactionModal from './components/modals/chargeback-transaction-modal';
+import MarkOffAppRefundedModal from './components/modals/mark-offapp-refunded-modal';
 import TransactionDetailModal from './components/modals/transaction-detail-modal';
 import DocumentReconciliationPanel from './components/stats/document-reconciliation-panel';
 import TransactionStatCard from './components/stats/transaction-stat-card';
@@ -54,6 +55,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
   const [transactionToExclude, setTransactionToExclude] = useState<Transaction | null>(null);
   const [transactionToRefund, setTransactionToRefund] = useState<Transaction | null>(null);
   const [transactionToChargeback, setTransactionToChargeback] = useState<Transaction | null>(null);
+  const [transactionToMarkRefunded, setTransactionToMarkRefunded] = useState<Transaction | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -361,6 +363,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
         onExclude={handleRequestExclude}
         onRefund={handleRequestRefund}
         onChargeback={setTransactionToChargeback}
+        onMarkRefunded={setTransactionToMarkRefunded}
         dateBasis={dateBasis}
         onDateBasisChange={(value: string) => {
           setDateBasis(value);
@@ -420,6 +423,13 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
           onDone={() => refetch()}
         />
       )}
+      <MarkOffAppRefundedModal
+        open={Boolean(transactionToMarkRefunded)}
+        transaction={transactionToMarkRefunded}
+        isAdmin={!isOrganizer}
+        onClose={() => setTransactionToMarkRefunded(null)}
+        onDone={() => refetch()}
+      />
       {isFetching && <span className="sr-only">Loading transactions</span>}
     </div>
   );

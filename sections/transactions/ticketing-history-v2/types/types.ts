@@ -63,6 +63,8 @@ export interface TicketDetail {
 
 export interface Ticket {
   id: string;
+  /** The ticket order id (the ledger row's orderId). */
+  orderId?: string | null;
   ticketId: string;
   billkoItemCode: string | null;
   eventName: string;

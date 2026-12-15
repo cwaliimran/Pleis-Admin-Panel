@@ -85,7 +85,7 @@ export interface FiscalDocumentRef {
   /** BillkoInvoice id → invoice PDF */
   id?: string;
   /** Payment confirmation number → confirmation PDF */
-  number?: string;
+  number?: string | null;
 }
 
 /** View / Download a payment confirmation or invoice PDF (the endpoints need the Bearer token). */

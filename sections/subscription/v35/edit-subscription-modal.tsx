@@ -35,7 +35,7 @@ interface Form {
   startDate: Str;
   status: 'Active' | 'Inactive';
   px: Record<'ordering' | 'reservations' | 'loyalty' | 'billing', Str>;
-  comm: Record<'ordering' | 'reservations' | 'ticketing' | 'proc', Str>;
+  comm: Record<'ordering' | 'reservations' | 'ticketing' | 'proc' | 'resFloor' | 'resCap', Str>;
   svc: Record<'rate' | 'fix' | 'vat', Str>;
   allow: Record<'res' | 'ord', Str>;
   finalAmount: Str;
@@ -87,7 +87,14 @@ const EditSubscriptionModal: FC<Props> = ({ open, companyId, onClose, onSaved })
       startDate: sub.startDate ? sub.startDate.slice(0, 10) : '',
       status: sub.status,
       px: { ordering: s(o?.px.ordering), reservations: s(o?.px.reservations), loyalty: s(o?.px.loyalty), billing: s(o?.px.billing) },
-      comm: { ordering: s(o?.comm.ordering), reservations: s(o?.comm.reservations), ticketing: s(o?.comm.ticketing), proc: s(o?.comm.proc) },
+      comm: {
+        ordering: s(o?.comm.ordering),
+        reservations: s(o?.comm.reservations),
+        ticketing: s(o?.comm.ticketing),
+        proc: s(o?.comm.proc),
+        resFloor: s(o?.comm.resFloor),
+        resCap: s(o?.comm.resCap),
+      },
       svc: { rate: s(o?.svc.rate), fix: s(o?.svc.fix), vat: s(o?.svc.vat) },
       allow: { res: s(o?.allow.res), ord: s(o?.allow.ord) },
       finalAmount: String(sub.price.monthly),
@@ -113,7 +120,7 @@ const EditSubscriptionModal: FC<Props> = ({ open, companyId, onClose, onSaved })
     if (!form || !sub?.overrides) return false;
     const o = sub.overrides;
     return (
-      (['ordering', 'reservations', 'ticketing', 'proc'] as const).some((k) => form.comm[k] !== s(o.comm[k])) ||
+      (['ordering', 'reservations', 'ticketing', 'proc', 'resFloor', 'resCap'] as const).some((k) => form.comm[k] !== s(o.comm[k])) ||
       (['rate', 'fix', 'vat'] as const).some((k) => form.svc[k] !== s(o.svc[k])) ||
       (['res', 'ord'] as const).some((k) => form.allow[k] !== s(o.allow[k]))
     );
@@ -255,6 +262,18 @@ const EditSubscriptionModal: FC<Props> = ({ open, companyId, onClose, onSaved })
                 ))}
                 <Field label="Processing fee %" custom={form.comm.proc !== ''}>
                   <Input type="number" step="0.01" placeholder={ph(D.comm.proc, ' %')} value={form.comm.proc} onChange={(e) => upIn('comm', 'proc', e.target.value)} />
+                </Field>
+              </div>
+            </Section>
+
+            {/* This Company's own reservation floor & cap; blank inherits Price Management. */}
+            <Section title="Reservation floor & cap">
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Floor" custom={form.comm.resFloor !== ''}>
+                  <Input type="number" step="0.01" min={0} placeholder={ph(D.resFloor, ' €')} value={form.comm.resFloor} onChange={(e) => upIn('comm', 'resFloor', e.target.value)} />
+                </Field>
+                <Field label="Cap" custom={form.comm.resCap !== ''}>
+                  <Input type="number" step="0.01" min={0} placeholder={ph(D.resCap, ' €')} value={form.comm.resCap} onChange={(e) => upIn('comm', 'resCap', e.target.value)} />
                 </Field>
               </div>
             </Section>

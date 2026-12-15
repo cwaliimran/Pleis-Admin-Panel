@@ -9,6 +9,7 @@ import { Download } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { buildModuleQuery, defaultFromInput, downloadModuleCsv, openFiscalDocument } from '../module-history-shared';
+import ModuleTransactionModal from '../module-transaction-modal';
 import { useModuleHistoryScope } from '../use-module-history-scope';
 import { FilterValues, getDefaultFilterValues } from './advanced-filters';
 import type { FilterFacets } from './advanced-filters/schema';
@@ -165,7 +166,13 @@ const OrderingHistoryView = ({ isOrganizer = false }: OrderingHistoryViewProps) 
         facets={facets}
       />
 
-      <OrderDetailModal open={detailModal.value} onClose={handleCloseDetail} order={selectedOrder} onOpenDocument={handleOpenDocument} />
+      <ModuleTransactionModal
+        open={detailModal.value}
+        onClose={handleCloseDetail}
+        orderId={selectedOrder?.orderId}
+        isOrganizer={isOrganizer}
+        fallback={<OrderDetailModal open={detailModal.value} onClose={handleCloseDetail} order={selectedOrder} onOpenDocument={handleOpenDocument} />}
+      />
     </div>
   );
 };

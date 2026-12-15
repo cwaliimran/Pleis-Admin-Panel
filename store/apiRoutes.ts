@@ -540,6 +540,9 @@ export const API_ROUTES = {
   REFUND_CONTEXT: (isAdmin: boolean) => (isAdmin ? '/admin/refunds/context' : '/organizer/refunds/context'),
   REFUND_CHARGEBACK: '/admin/refunds/chargeback',
   REFUND_PREVIEW: (isAdmin: boolean) => (isAdmin ? '/admin/refunds/preview' : '/organizer/refunds/preview'),
+  // Refunds outside the app: an off-app row the organizer refunded at the venue.
+  REFUND_OFFAPP: (isAdmin: boolean) => (isAdmin ? '/admin/refunds/offapp' : '/organizer/refunds/offapp'),
+  REFUND_OFFAPP_PREVIEW: (isAdmin: boolean) => (isAdmin ? '/admin/refunds/offapp/preview' : '/organizer/refunds/offapp/preview'),
   EVENT_CANCEL_PREVIEW: (isAdmin: boolean, id: string) => (isAdmin ? `/admin/events/${id}/cancel-preview` : `/organizer/events/${id}/cancel-preview`),
   EVENT_CANCEL: (isAdmin: boolean, id: string) => (isAdmin ? `/admin/events/${id}/cancel` : `/organizer/events/${id}/cancel`),
   RESERVATION_CANCEL_PREVIEW: (isAdmin: boolean, id: string) =>

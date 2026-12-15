@@ -63,8 +63,9 @@ export interface SubscriptionView {
     comm: { ordering: number; ticketing: number; reservations: number; proc: number };
     svc: { rate: number; fix: number; vat: number };
     allow: { res: number; ord: number };
+    /** The Company's own floor & cap, else Price Management (EUR). Cap null or 0 = no cap. */
     resFloor: number;
-    resCap: number;
+    resCap: number | null;
   };
   overrides: {
     px: Record<string, number | null>;
