@@ -59,6 +59,7 @@ interface TransactionHistoryTableProps {
   onExclude: (item: Transaction) => void;
   onRefund: (item: Transaction) => void;
   onChargeback: (item: Transaction) => void;
+  onMarkRefunded: (item: Transaction) => void;
   dateBasis: string;
   onDateBasisChange: (value: string) => void;
   fromDate: string;
@@ -90,6 +91,7 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
   onExclude,
   onRefund,
   onChargeback,
+  onMarkRefunded,
   dateBasis,
   onDateBasisChange,
   fromDate,
@@ -175,6 +177,7 @@ const TransactionHistoryTable: FC<TransactionHistoryTableProps> = ({
                   onExclude={onExclude}
                   onRefund={onRefund}
                   onChargeback={onChargeback}
+                  onMarkRefunded={onMarkRefunded}
                 />
               ))
             )}

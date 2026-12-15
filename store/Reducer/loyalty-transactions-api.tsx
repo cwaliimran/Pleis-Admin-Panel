@@ -195,6 +195,16 @@ export const loyaltyTransactionsApi = createApi({
       providesTags: ['loyalty-transaction'],
     }),
 
+    /** One ledger row by ledger id or by order / reservation / ticket order id (its purchase row first). */
+    getTransactionLedgerEntry: builder.query({
+      query: ({ isAdmin, id }: { isAdmin: boolean; id: string }) => ({
+        url: `${API_ROUTES.TRANSACTION_LEDGER(isAdmin)}/${encodeURIComponent(id)}`,
+        method: 'GET',
+      }),
+      transformResponse: (res: any) => res?.data ?? null,
+      providesTags: ['loyalty-transaction'],
+    }),
+
     getModuleHistory: builder.query({
       query: ({ isAdmin, module, ...params }: { isAdmin: boolean; module: string; [key: string]: string | number | boolean | undefined }) => {
         const clean: Record<string, string | number | boolean> = {};
@@ -273,6 +283,28 @@ export const loyaltyTransactionsApi = createApi({
       invalidatesTags: ['loyalty-transaction'],
     }),
 
+    /** Refunds outside the app: what marking an off-app row refunded would do. */
+    previewOffAppRefund: builder.mutation({
+      query: ({ isAdmin, originalEntryId }: { isAdmin: boolean; originalEntryId: string }) => ({
+        url: API_ROUTES.REFUND_OFFAPP_PREVIEW(isAdmin),
+        method: 'POST',
+        body: { originalEntryId },
+      }),
+      transformResponse: (res: any) => res?.data,
+    }),
+
+    /** Refunds outside the app: mark an off-app row refunded (no Monri call; commission and loyalty come back). */
+    markOffAppRefunded: builder.mutation({
+      query: ({ isAdmin, idempotencyKey, ...body }: { isAdmin: boolean; originalEntryId: string; note: string; idempotencyKey: string }) => ({
+        url: API_ROUTES.REFUND_OFFAPP(isAdmin),
+        method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
+        body: { ...body, idempotencyKey },
+      }),
+      transformResponse: (res: any) => res?.data,
+      invalidatesTags: ['loyalty-transaction'],
+    }),
+
     getTransactionsById: builder.query({
       query: ({ id, isAdmin }) => ({
         url: API_ROUTES.TRANSACTIONS_BY_ID(isAdmin, id),
@@ -328,6 +360,7 @@ export const {
 } = loyaltyTransactionsApi;
 
 export const useGetTransactionLedgerQuery = loyaltyTransactionsApi.endpoints.getTransactionLedger.useQuery;
+export const useGetTransactionLedgerEntryQuery = loyaltyTransactionsApi.endpoints.getTransactionLedgerEntry.useQuery;
 export const useGetModuleHistoryQuery = loyaltyTransactionsApi.endpoints.getModuleHistory.useQuery;
 export const useGetModuleHistoryFacetsQuery = loyaltyTransactionsApi.endpoints.getModuleHistoryFacets.useQuery;
 export const useExcludeLedgerEntryMutation = loyaltyTransactionsApi.endpoints.excludeLedgerEntry.useMutation;
@@ -336,3 +369,5 @@ export const useGetRefundContextQuery = loyaltyTransactionsApi.endpoints.getRefu
 export const usePreviewRefundMutation = loyaltyTransactionsApi.endpoints.previewRefund.useMutation;
 export const useCreateRefundMutation = loyaltyTransactionsApi.endpoints.createRefund.useMutation;
 export const useRecordChargebackMutation = loyaltyTransactionsApi.endpoints.recordChargeback.useMutation;
+export const usePreviewOffAppRefundMutation = loyaltyTransactionsApi.endpoints.previewOffAppRefund.useMutation;
+export const useMarkOffAppRefundedMutation = loyaltyTransactionsApi.endpoints.markOffAppRefunded.useMutation;

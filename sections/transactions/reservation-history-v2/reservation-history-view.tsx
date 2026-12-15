@@ -9,6 +9,7 @@ import { Download } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { buildModuleQuery, defaultFromInput, downloadModuleCsv } from '../module-history-shared';
+import ModuleTransactionModal from '../module-transaction-modal';
 import { useModuleHistoryScope } from '../use-module-history-scope';
 import { FilterValues, getDefaultFilterValues } from './advanced-filters';
 import type { FilterFacets } from './advanced-filters/schema';
@@ -157,7 +158,13 @@ const ReservationHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean
         facets={facets}
       />
 
-      <ReservationDetailModal open={detailModal.value} onClose={handleCloseDetail} reservation={selectedReservation} />
+      <ModuleTransactionModal
+        open={detailModal.value}
+        onClose={handleCloseDetail}
+        orderId={selectedReservation?.reservationDocId}
+        isOrganizer={isOrganizer}
+        fallback={<ReservationDetailModal open={detailModal.value} onClose={handleCloseDetail} reservation={selectedReservation} />}
+      />
     </div>
   );
 };

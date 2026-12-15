@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { Ban, Download, Eye, Landmark, MoreVertical, RotateCcw } from 'lucide-react';
+import { Ban, Download, Eye, HandCoins, Landmark, MoreVertical, RotateCcw } from 'lucide-react';
 import { FC } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CategoryTypeCell, DocumentBadges, DocumentStatusLine, FiscalizationCell, SettlementCell } from './cell-parts';
@@ -20,6 +20,7 @@ interface TransactionHistoryTableRowProps {
   onExclude: (item: Transaction) => void;
   onRefund: (item: Transaction) => void;
   onChargeback: (item: Transaction) => void;
+  onMarkRefunded: (item: Transaction) => void;
   isOrganizer?: boolean;
 }
 
@@ -41,6 +42,17 @@ const canRefund = (item: Transaction, isOrganizer: boolean): boolean => {
   return true;
 };
 
+/**
+ * Whether an off-app payment (paid at the venue) can be marked refunded: the
+ * whole order, once, by the organizer or the superadmin. The server checks again.
+ */
+const canMarkRefunded = (item: Transaction): boolean =>
+  item.paymentChannel === 'offapp' &&
+  !item.linkedEntryId &&
+  /_purchase$/.test(item.transactionType || '') &&
+  item.category === 'ordering' &&
+  item.status === 'completed';
+
 const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({
   item,
   onView,
@@ -50,10 +62,12 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({
   onExclude,
   onRefund,
   onChargeback,
+  onMarkRefunded,
   isOrganizer = false,
 }) => {
   const { moneySplit, fiscalization } = item.detail;
   const refundable = canRefund(item, isOrganizer);
+  const offApp = item.paymentChannel === 'offapp';
 
   return (
     <TableRow className="hover:bg-muted/50 cursor-pointer" onClick={openOnRowClick(() => onView(item))} data-state={selected ? 'selected' : undefined}>
@@ -160,10 +174,17 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({
                 Download documents
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem disabled={!refundable} onClick={() => onRefund(item)}>
-                <RotateCcw />
-                Refund via Monri
-              </DropdownMenuItem>
+              {offApp ? (
+                <DropdownMenuItem disabled={!canMarkRefunded(item)} onClick={() => onMarkRefunded(item)}>
+                  <HandCoins />
+                  Mark as refunded
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem disabled={!refundable} onClick={() => onRefund(item)}>
+                  <RotateCcw />
+                  Refund via Monri
+                </DropdownMenuItem>
+              )}
               {!isOrganizer && (
                 <>
                   <DropdownMenuItem disabled={!refundable} onClick={() => onChargeback(item)}>

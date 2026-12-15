@@ -9,6 +9,7 @@ import { Download } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { buildModuleQuery, defaultFromInput, downloadModuleCsv, openFiscalDocument } from '../module-history-shared';
+import ModuleTransactionModal from '../module-transaction-modal';
 import { useModuleHistoryScope } from '../use-module-history-scope';
 import { FilterValues, getDefaultFilterValues } from './advanced-filters';
 import type { FilterFacets } from './advanced-filters/schema';
@@ -161,7 +162,13 @@ const TicketingHistoryView = ({ isOrganizer = false }: { isOrganizer?: boolean }
         facets={facets}
       />
 
-      <TicketDetailModal open={detailModal.value} onClose={handleCloseDetail} ticket={selectedTicket} onOpenDocument={handleOpenDocument} />
+      <ModuleTransactionModal
+        open={detailModal.value}
+        onClose={handleCloseDetail}
+        orderId={selectedTicket?.orderId}
+        isOrganizer={isOrganizer}
+        fallback={<TicketDetailModal open={detailModal.value} onClose={handleCloseDetail} ticket={selectedTicket} onOpenDocument={handleOpenDocument} />}
+      />
     </div>
   );
 };

@@ -40,6 +40,8 @@ export const REFUSAL_MESSAGES: Record<string, string> = {
   original_not_found: 'The original payment was not found.',
   chargeback_superadmin_only: 'Only the superadmin can record a chargeback.',
   chargeback_reason_required: 'Could not record the chargeback.',
+  not_an_off_app_payment: 'This payment went through Pleis. Use Refund via Monri.',
+  not_refundable_status: 'This payment cannot be marked refunded in its current status.',
 };
 
 export const refusalMessage = (code: string | null | undefined): string =>

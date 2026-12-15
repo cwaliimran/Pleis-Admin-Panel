@@ -44,7 +44,7 @@ const sameMods = (a: Module[], b: Module[]) => a.length === b.length && a.every(
 function commText(R: Effective, m: Module) {
   if (m === 'ordering') return `${pct(R.comm.ordering)} commission per order`;
   if (m === 'reservations')
-    return `${pct(R.comm.reservations)} of the minimum spend, min ${eur(R.resFloor)}${R.resCap != null ? `, max ${eur(R.resCap)}` : ''}`;
+    return `${pct(R.comm.reservations)} of the minimum spend${R.resFloor ? `, min ${eur(R.resFloor)}` : ''}${R.resCap ? `, max ${eur(R.resCap)}` : ''}`;
   if (m === 'ticketing') return `${pct(R.comm.ticketing)} per ticket · buyer service fee ${pct(R.svc.rate)} + ${eur(R.svc.fix)}`;
   return 'No commission';
 }
