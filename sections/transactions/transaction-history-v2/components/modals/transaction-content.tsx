@@ -134,7 +134,7 @@ export const CostRowSection: FC<{ content: CostRowContent }> = ({ content }) => 
 );
 
 export const ReverseSection: FC<{ reverse: ReverseDetail; isOrganizer: boolean }> = ({ reverse, isOrganizer }) => (
-  <DetailSection title="Refund · reverse row, never an edit of the original">
+  <DetailSection title="Refund">
     <InfoLine
       label="Reverses"
       value={[reverse.reversesEntryId, humanize(reverse.reversesType), reverse.reversesAmount != null && formatEuro(reverse.reversesAmount), reverse.reversesStatus]
