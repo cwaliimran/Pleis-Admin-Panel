@@ -6,7 +6,11 @@ import { CurrentUrl } from '@/constant/constant';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useCompanySelectionState } from '@/hooks/useCompanySelectionState';
 import { API_ROUTES } from '@/store/apiRoutes';
-import { useExcludeLedgerEntryMutation, useGetTransactionLedgerQuery } from '@/store/Reducer/loyalty-transactions-api';
+import {
+  useExcludeLedgerEntryMutation,
+  useGetTransactionLedgerEntryQuery,
+  useGetTransactionLedgerQuery,
+} from '@/store/Reducer/loyalty-transactions-api';
 import { useGetOrganizationByCompanyQuery } from '@/store/Reducer/organization';
 import { RootState } from '@/store/store';
 import { showError, showSuccess } from '@/utils/toast';
@@ -135,9 +139,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
     if (isOrganizer || nextOrganizationId === organizationId) return;
     const option = organizationOptions.find(({ value }) => value === nextOrganizationId);
     CompanySelectionStorage.setSelectedOrganization(
-      nextOrganizationId && companyId
-        ? { value: nextOrganizationId, label: option?.label || 'Unknown Organization', companyId }
-        : null
+      nextOrganizationId && companyId ? { value: nextOrganizationId, label: option?.label || 'Unknown Organization', companyId } : null
     );
   };
 
@@ -255,6 +257,18 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
     () => (selectedTransaction ? (rows.find((row) => row.id === selectedTransaction.id) ?? selectedTransaction) : null),
     [rows, selectedTransaction]
   );
+
+  // The list row carries only the stored split. The full transaction (GET /transaction-ledger/:id,
+  // as on the module pages) adds the reservation commission and final split, linked rows and
+  // refunds; the row is shown until it arrives.
+  const detailId = detailModal.value && liveSelectedTransaction ? liveSelectedTransaction.ledgerEntryId || liveSelectedTransaction.id : '';
+  const { currentData: fullEntry } = useGetTransactionLedgerEntryQuery({ isAdmin: !isOrganizer, id: detailId }, { skip: !detailId });
+  const detailTransaction = useMemo(() => {
+    if (!liveSelectedTransaction) return null;
+    if (!fullEntry) return liveSelectedTransaction;
+    const full = fromLedgerRow(fullEntry as Transaction);
+    return { ...liveSelectedTransaction, detail: { ...liveSelectedTransaction.detail, ...full.detail } };
+  }, [liveSelectedTransaction, fullEntry]);
 
   const handleView = (item: Transaction) => {
     setShowDocuments(false);
@@ -393,7 +407,7 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
       <TransactionDetailModal
         open={detailModal.value}
         onClose={handleCloseDetail}
-        transaction={liveSelectedTransaction}
+        transaction={detailTransaction}
         isOrganizer={isOrganizer}
         showDocuments={showDocuments}
         onOpenDocument={handleOpenDocument}
