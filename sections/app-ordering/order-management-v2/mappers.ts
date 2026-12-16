@@ -31,8 +31,18 @@ import {
 
 const EMPTY_CUSTOMER: OrderCustomer = { id: '', name: 'Unknown customer', username: '', email: '', tier: '', avatarUrl: null };
 
+/**
+ * Customer the staff app records a walk-up order against (staff placed it
+ * without scanning a guest, so no name was taken). Same id as the backend's
+ * and staff app's WALK_UP_CUSTOMER_ID.
+ */
+const WALK_UP_CUSTOMER_ID = '6911b9931902fd1c55eb480c';
+
 const mapCustomer = (order: ApiOrder): OrderCustomer => {
   const user = order.user;
+  if (user?._id === WALK_UP_CUSTOMER_ID) {
+    return { ...EMPTY_CUSTOMER, id: WALK_UP_CUSTOMER_ID, name: 'Walk-up' };
+  }
   if (!user) return EMPTY_CUSTOMER;
 
   const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();

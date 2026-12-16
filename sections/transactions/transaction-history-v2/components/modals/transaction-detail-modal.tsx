@@ -141,7 +141,7 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
             {moneySplit.serviceFeeAmount != null && <InfoLine label="Service fee" value={formatEuro(moneySplit.serviceFeeAmount)} />}
             {!isOrganizer && (
               <>
-                {moneySplit.gatewayCostAmount != null && <InfoLine label="Gateway cost" value={formatSignedEuro(moneySplit.gatewayCostAmount)} />}
+                {moneySplit.gatewayCostAmount != null && <InfoLine label="Gateway cost" value={formatEuro(moneySplit.gatewayCostAmount)} />}
                 {moneySplit.pleisNet != null && <InfoLine label="Pleis net" value={formatEuro(moneySplit.pleisNet)} />}
               </>
             )}
