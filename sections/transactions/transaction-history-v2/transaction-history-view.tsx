@@ -258,9 +258,8 @@ const TransactionHistoryView = ({ payoutsBatchesHref = '/super-admin/payouts-bat
     [rows, selectedTransaction]
   );
 
-  // The list row carries only the stored split. The full transaction (GET /transaction-ledger/:id,
-  // as on the module pages) adds the reservation commission and final split, linked rows and
-  // refunds; the row is shown until it arrives.
+  // The full transaction (GET /transaction-ledger/:id, as on the module pages) adds linked
+  // rows and refunds; the list row is shown until it arrives.
   const detailId = detailModal.value && liveSelectedTransaction ? liveSelectedTransaction.ledgerEntryId || liveSelectedTransaction.id : '';
   const { currentData: fullEntry } = useGetTransactionLedgerEntryQuery({ isAdmin: !isOrganizer, id: detailId }, { skip: !detailId });
   const detailTransaction = useMemo(() => {

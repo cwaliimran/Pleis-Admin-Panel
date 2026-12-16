@@ -5,8 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { FC, useRef } from 'react';
 import { CATEGORY_CONFIG } from '../../config/config';
 import { formatEuro, formatPercent, formatSignedEuro } from '../../forms/format';
-import { formatZagreb } from '../../forms/fromLedger';
-import { FinalSplit, ReservationCommission, Transaction, TransactionDocument } from '../../types/types';
+import { Transaction, TransactionDocument } from '../../types/types';
 import { FiscalizationCell, SettlementCell } from '../table/cell-parts';
 import { DetailSection, InfoLine, PaymentAttemptRow } from '../table/detail-parts';
 import TransactionDocuments from '../table/transaction-documents';
@@ -23,56 +22,6 @@ interface TransactionDetailModalProps {
   apiFetch: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
-// Reservation prepayment: the commission is its own row at check-in or no-show.
-const reservationCommissionText = (rc: ReservationCommission): string => {
-  const limits = [rc.floor ? `min ${formatEuro(rc.floor)}` : null, rc.cap ? `max ${formatEuro(rc.cap)}` : null];
-  if (rc.state === 'not_charged') {
-    return [formatEuro(0), 'not charged', rc.status === 'cancelled' || rc.status === 'rejected' ? rc.status : 'refunded'].join(' · ');
-  }
-  const when =
-    rc.state === 'charged'
-      ? ['charged', rc.chargedOn?.toLowerCase(), formatZagreb(rc.chargedAt)].filter(Boolean).join(' ')
-      : 'pending check-in or no-show';
-  return [formatEuro(rc.amount), rc.rate != null && formatPercent(rc.rate), ...limits, when].filter(Boolean).join(' · ');
-};
-
-const COMMISSION_STATE: Record<ReservationCommission['state'], string> = {
-  pending: 'pending check-in or no-show',
-  charged: 'charged',
-  not_charged: 'not charged',
-};
-
-// Reservation payment: every row of the reservation added up (Q&A-6).
-const FinalSplitSection: FC<{ split: FinalSplit; isOrganizer: boolean }> = ({ split, isOrganizer }) => (
-  <DetailSection title="Final split">
-    <InfoLine label="Paid by guest" value={formatEuro(split.paidByGuest)} />
-    {!!split.refundedToGuest && <InfoLine label="Refunded to guest" value={formatSignedEuro(split.refundedToGuest)} />}
-    {!!split.cancelFee && <InfoLine label="Cancel fee · kept from the guest" value={formatEuro(split.cancelFee)} />}
-    {!!split.processingFee && <InfoLine label="Processing fee · organizer" value={formatEuro(split.processingFee)} />}
-    <InfoLine
-      label="Commission"
-      value={[formatEuro(split.commission), split.commissionState && COMMISSION_STATE[split.commissionState]].filter(Boolean).join(' · ')}
-    />
-    {!!split.penalty && <InfoLine label="Cancel penalty · organizer" value={formatEuro(split.penalty)} />}
-    {split.declinedRefunds.map((refund, index) => (
-      <InfoLine
-        key={`declined-${index}`}
-        label="Refund declined"
-        value={[formatEuro(refund.amount), formatZagreb(refund.at), 'not included'].filter(Boolean).join(' · ')}
-      />
-    ))}
-    {split.pendingRefunds.map((refund, index) => (
-      <InfoLine
-        key={`pending-${index}`}
-        label="Refund processing"
-        value={[formatEuro(refund.amount), formatZagreb(refund.at), 'not included'].filter(Boolean).join(' · ')}
-      />
-    ))}
-    {!isOrganizer && split.pleisNet != null && <InfoLine label="Pleis net" value={formatEuro(split.pleisNet)} />}
-    <InfoLine label="Organizer net" value={formatSignedEuro(split.organizerNet)} />
-  </DetailSection>
-);
-
 const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose, transaction, isOrganizer, showDocuments, onOpenDocument, apiFetch }) => {
   const documentsRef = useRef<HTMLDivElement>(null);
   if (!transaction) return null;
@@ -83,8 +32,6 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
   const refundIds = new Set([...(refunds ?? []).map((row) => row.id), reverse?.reversesEntryId].filter(Boolean));
   const otherLinked = (linkedRows ?? []).filter((linked) => !refundIds.has(linked.id));
   const refundPrefix = reverse ? 'Refund · ' : '';
-  const resCommission = moneySplit.reservationCommission;
-  const { finalSplit } = transaction.detail;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -163,17 +110,18 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
             {moneySplit.capturedAmount != null && moneySplit.capturedAmount !== moneySplit.gross && (
               <InfoLine label="Captured" value={formatEuro(moneySplit.capturedAmount)} />
             )}
-            {resCommission ? (
-              <InfoLine label="Reservation commission" value={reservationCommissionText(resCommission)} />
-            ) : (
-              moneySplit.commissionAmount != null && (
-                <InfoLine
-                  label="Commission"
-                  value={[formatEuro(moneySplit.commissionAmount), moneySplit.commissionRate != null && formatPercent(moneySplit.commissionRate)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                />
-              )
+            {moneySplit.commissionAmount != null && (
+              <InfoLine
+                label="Commission"
+                value={[
+                  formatEuro(moneySplit.commissionAmount),
+                  moneySplit.commissionRate != null && formatPercent(moneySplit.commissionRate),
+                  moneySplit.commissionFloor && `min ${formatEuro(moneySplit.commissionFloor)}`,
+                  moneySplit.commissionCap && `max ${formatEuro(moneySplit.commissionCap)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
             )}
             {moneySplit.refundProcessingFeeAmount != null && (
               <InfoLine label="Processing fee of the refund · organizer" value={formatEuro(moneySplit.refundProcessingFeeAmount)} />
@@ -181,25 +129,24 @@ const TransactionDetailModal: FC<TransactionDetailModalProps> = ({ open, onClose
             {moneySplit.cancelFeeAmount != null && (
               <InfoLine label="Cancel fee · kept from the guest" value={formatEuro(moneySplit.cancelFeeAmount)} />
             )}
+            {moneySplit.penaltyAmount != null && <InfoLine label="Cancel penalty · organizer" value={formatEuro(moneySplit.penaltyAmount)} />}
+            {moneySplit.processingFeeAmount != null && (
+              <InfoLine
+                label="Processing fee"
+                value={[formatEuro(moneySplit.processingFeeAmount), moneySplit.processingFeeRate != null && formatPercent(moneySplit.processingFeeRate)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
+            )}
+            {moneySplit.serviceFeeAmount != null && <InfoLine label="Service fee" value={formatEuro(moneySplit.serviceFeeAmount)} />}
             {!isOrganizer && (
               <>
-                {moneySplit.processingFeeAmount != null && (
-                  <InfoLine
-                    label="Processing fee"
-                    value={[formatEuro(moneySplit.processingFeeAmount), moneySplit.processingFeeRate != null && formatPercent(moneySplit.processingFeeRate)]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  />
-                )}
-                {moneySplit.serviceFeeAmount != null && <InfoLine label="Service fee" value={formatEuro(moneySplit.serviceFeeAmount)} />}
                 {moneySplit.gatewayCostAmount != null && <InfoLine label="Gateway cost" value={formatSignedEuro(moneySplit.gatewayCostAmount)} />}
                 {moneySplit.pleisNet != null && <InfoLine label="Pleis net" value={formatEuro(moneySplit.pleisNet)} />}
               </>
             )}
             <InfoLine label="Organizer net" value={formatEuro(moneySplit.organizerNet)} />
           </DetailSection>
-
-          {finalSplit && <FinalSplitSection split={finalSplit} isOrganizer={isOrganizer} />}
 
           <DetailSection title="Parties">
             <InfoLine label="Buyer" value={[parties.buyer.name, parties.buyer.subtitle].filter(Boolean).join(' · ')} />
