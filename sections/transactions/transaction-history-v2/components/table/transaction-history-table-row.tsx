@@ -114,6 +114,7 @@ const TransactionHistoryTableRow: FC<TransactionHistoryTableRowProps> = ({
             </p>
           )}
           {!isOrganizer && moneySplit.serviceFeeAmount != null && <p>Service fee {formatEuro(moneySplit.serviceFeeAmount)}</p>}
+          {item.penaltyAmount != null && <p>Cancel penalty {formatEuro(item.penaltyAmount)}</p>}
         </div>
       </TableCell>
 

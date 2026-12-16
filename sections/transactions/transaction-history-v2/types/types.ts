@@ -93,43 +93,11 @@ export interface MoneySplit {
   cancelFeeAmount?: number;
   /** Where the snapshotted rates came from (superadmin only). */
   rateSource?: string | null;
-  /** Reservation prepayment: its commission row, written at check-in or no-show. */
-  reservationCommission?: ReservationCommission;
-}
-
-export interface FinalSplitRefund {
-  amount: number | null;
-  cause: string | null;
-  reason: string | null;
-  at: string | null;
-}
-
-export interface FinalSplit {
-  paidByGuest: number | null;
-  refundedToGuest: number | null;
-  cancelFee: number | null;
-  processingFee: number | null;
-  commission: number | null;
-  commissionState: ReservationCommission['state'] | null;
-  penalty: number | null;
-  organizerNet: number | null;
-  pleisNet?: number | null;
-  declinedRefunds: FinalSplitRefund[];
-  pendingRefunds: FinalSplitRefund[];
-}
-
-export interface ReservationCommission {
-  state: 'pending' | 'charged' | 'not_charged';
-  amount: number | null;
-  rate: number | null;
-  floor: number | null;
-  cap: number | null;
-  chargedAt: string | null;
-  chargedOn: string | null;
-  status: string | null;
-  /** The split once the commission is charged. */
-  organizerNet: number | null;
-  pleisNet: number | null;
+  /** Reservation payment / refund: the commission's floor and cap (shown like ordering). */
+  commissionFloor?: number | null;
+  commissionCap?: number | null;
+  /** Reservation refund, organizer cancel: the cancel penalty charged to the organizer. */
+  penaltyAmount?: number;
 }
 
 export interface SettlementDetail {
@@ -257,8 +225,6 @@ export interface TransactionDetail {
   content?: OrderContent | ReservationContent | CostRowContent;
   reverse?: ReverseDetail;
   refunds?: RefundRow[];
-  /** Reservation payment: all of its rows added up (payment, refunds, commission, penalty). */
-  finalSplit?: FinalSplit;
 }
 
 export interface Transaction {
@@ -309,6 +275,8 @@ export interface Transaction {
   amountNote?: string;
   commissionRate: number | null;
   commissionAmount: number | null;
+  /** Reservation refund, organizer cancel: the cancel penalty shown on the row. */
+  penaltyAmount?: number;
   organizerNet: number | null;
   pleisNet?: number | null;
   pleisNetNote?: string;
