@@ -20,6 +20,8 @@ export interface ReservationVoucher {
   balance: number;
   validUntil?: string;
   expiringWithin7Days?: boolean;
+  /** Void voucher (Requirement Set #39): manual deductions, newest first. */
+  deductions?: { amount: number; balanceAfter: number; by: string | null; role: string | null; via: string; at: string | null }[];
 }
 
 export interface ReservationDetail {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCompanySelection } from '@/app/common/header/company-selection-storage';
+import { useTicketingLocked } from '@/hooks/useOrganizerModules';
 import ConfirmDialog from '@/components/comfirm-dialog/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { useBoolean } from '@/hooks/useBoolean';
@@ -24,6 +25,8 @@ const defaultValues = {
 };
 
 const TicketingView = ({ userType }: { userType: 'organizer' | 'super-admin' }) => {
+  // Ticketing not in force or no Billko key: no new ticket types (backend enforces the same).
+  const ticketingLocked = useTicketingLocked();
   const openModal = useBoolean();
   const editModal = useBoolean();
   const deleteModal = useBoolean();
@@ -163,7 +166,11 @@ const TicketingView = ({ userType }: { userType: 'organizer' | 'super-admin' }) 
             Loading...
           </Button>
         ) : (
-          <Button className="bg-primary hover:bg-primary cursor-pointer rounded-4xl py-2 text-white" onClick={handleCreateNew}>
+          <Button
+            className="bg-primary hover:bg-primary cursor-pointer rounded-4xl py-2 text-white"
+            onClick={handleCreateNew}
+            disabled={ticketingLocked}
+          >
             <Plus />
             Create Ticket
           </Button>

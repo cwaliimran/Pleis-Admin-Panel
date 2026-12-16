@@ -12,6 +12,7 @@ import { formatDate } from '@/utils/format-time';
 import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useTicketingLocked } from '@/hooks/useOrganizerModules';
 
 type OrganizationListProps = {
   userType?: 'organizer' | 'super-admin';
@@ -116,6 +117,8 @@ const EventList = ({ userType, organization }: OrganizationListProps) => {
     }
   };
 
+  // Ticketing not in force or no Billko key: no new events (backend enforces the same).
+  const ticketingLocked = useTicketingLocked();
   const handleNavigateToCreate = () => {
     if (userType === 'super-admin') {
       router.push('/super-admin/events/create-event');
@@ -191,7 +194,11 @@ const EventList = ({ userType, organization }: OrganizationListProps) => {
       {/* Create Event Button */}
       <div className="mt-3 flex w-full items-center justify-end md:mt-0">
         {!organization && (
-          <Button className="bg-primary hover:bg-primary/80 cursor-pointer rounded-4xl py-2 text-white" onClick={handleNavigateToCreate}>
+          <Button
+            className="bg-primary hover:bg-primary/80 cursor-pointer rounded-4xl py-2 text-white"
+            onClick={handleNavigateToCreate}
+            disabled={ticketingLocked}
+          >
             <Plus />
             Create Event
           </Button>

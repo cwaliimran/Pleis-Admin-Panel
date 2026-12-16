@@ -16,7 +16,7 @@ import { LiveIndicator } from '@/components/common/live-indicator';
 import { cn } from '@/lib/utils';
 import { getErrorMessage } from '@/utils/api';
 import { showError, showInfo, showSuccess } from '@/utils/toast';
-import { RefreshCw, Search, Volume2, VolumeX, X } from 'lucide-react';
+import { RefreshCw, Search, Ticket, Volume2, VolumeX, X } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ACTION_SUCCESS_MESSAGE,
@@ -30,6 +30,7 @@ import {
 import { OrderActionModal } from './order-action-modal';
 import { ORDER_TABLE_COLUMN_COUNT, OrderRow } from './order-row';
 import { OrderUpdateModal } from './order-update-modal';
+import { VoidVoucherModal } from './void-voucher-modal';
 import {
   DateRangeFilter,
   DestructiveActionPayload,
@@ -96,6 +97,7 @@ export const OrderManagementViewV2: React.FC<OrderManagementViewProps> = ({ user
   const actionModal = useBoolean();
   const orderingConfirm = useBoolean();
   const deliverAllConfirm = useBoolean();
+  const voidVoucher = useBoolean();
   const markAsPaidConfirm = useBoolean();
   const markAsUnpaidConfirm = useBoolean();
   const updateModal = useBoolean();
@@ -443,31 +445,42 @@ export const OrderManagementViewV2: React.FC<OrderManagementViewProps> = ({ user
         </Card>
       ) : (
         <Card className="dark:bg-secondary gap-5 px-2 shadow-md md:px-8">
-          {/* Tabs */}
-          <div className="flex gap-6 border-b border-gray-200 dark:border-gray-800">
-            {ORDER_TAB_CONFIG.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'flex cursor-pointer items-center gap-2 border-b-[3px] px-1 pb-3 text-sm font-semibold transition-colors',
-                  activeTab === tab.id
-                    ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
-                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
-                )}
-              >
-                {tab.label}
-                <span
+          {/* Tabs + Void voucher (Requirement Set #39) */}
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-gray-200 dark:border-gray-800">
+            <div className="flex gap-6">
+              {ORDER_TAB_CONFIG.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums',
-                    activeTab === tab.id ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                    'flex cursor-pointer items-center gap-2 border-b-[3px] px-1 pb-3 text-sm font-semibold transition-colors',
+                    activeTab === tab.id
+                      ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
                   )}
                 >
-                  {counts[tab.id]}
-                </span>
-              </button>
-            ))}
+                  {tab.label}
+                  <span
+                    className={cn(
+                      'inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums',
+                      activeTab === tab.id
+                        ? 'bg-blue-600 text-white dark:bg-blue-500'
+                        : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                    )}
+                  >
+                    {counts[tab.id]}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={voidVoucher.onTrue}
+              className="mb-2 flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+            >
+              <Ticket className="h-4 w-4" /> Void voucher
+            </button>
           </div>
 
           {/* Filters */}
@@ -669,6 +682,8 @@ export const OrderManagementViewV2: React.FC<OrderManagementViewProps> = ({ user
         }}
         onConfirm={handleConfirmOrderingToggle}
       />
+
+      <VoidVoucherModal open={voidVoucher.value} onClose={voidVoucher.onFalse} />
     </div>
   );
 };

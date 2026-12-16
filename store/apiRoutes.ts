@@ -180,6 +180,12 @@ export const API_ROUTES = {
   ORGANIZER_ORDER_MANAGEMENT_STATUS_BY_ID: (id: string) => `/organizer/in-app-ordering/ordermanagement/update/${id}`,
   ORGANIZER_ORDER_MANAGEMENT_UPDATE_ORDER: (id: string) => `/organizer/in-app-ordering/ordermanagement/update-order/${id}`,
 
+  // Void voucher (Requirement Set #39)
+  ADMIN_VOUCHER_LOOKUP: `/admin/vouchers/lookup`,
+  ADMIN_VOUCHER_DEDUCT: `/admin/vouchers/deduct`,
+  ORGANIZER_VOUCHER_LOOKUP: `/organizer/vouchers/lookup`,
+  ORGANIZER_VOUCHER_DEDUCT: `/organizer/vouchers/deduct`,
+
   APP_MENU_ITEMS_V2: `/app/menu/items/v2`,
 
   ADMIN_MENU_MANAGEMENT_GET: `/admin/in-app-ordering/menu-management`,
