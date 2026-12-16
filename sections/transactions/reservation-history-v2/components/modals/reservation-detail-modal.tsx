@@ -50,6 +50,13 @@ const ReservationDetailModal: FC<ReservationDetailModalProps> = ({ open, onClose
                   <InfoLine label="Prepaid amount" value={formatEuro(reservation.voucher.prepaidAmount)} />
                   <InfoLine label="Balance" value={formatEuro(reservation.voucher.balance)} />
                   <InfoLine label="Validity" value={reservation.voucher.validUntil} />
+                  {(reservation.voucher.deductions ?? []).map((d, index) => (
+                    <InfoLine
+                      key={`${d.at}-${index}`}
+                      label={index === 0 ? 'Deductions' : ''}
+                      value={[`−${formatEuro(d.amount)}`, `balance ${formatEuro(d.balanceAfter)}`, d.by, d.via, d.at].filter(Boolean).join(' · ')}
+                    />
+                  ))}
                 </>
               ) : (
                 <p className="text-muted-foreground text-sm">{voucherNote}</p>

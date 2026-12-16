@@ -26,6 +26,7 @@ import { useParams, useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import CustomBadge from '@/components/ui/custom-badge';
 import { getErrorMessage } from '@/utils/api';
+import { useTicketingLocked } from '@/hooks/useOrganizerModules';
 import { showError } from '@/utils/toast';
 import FeedbackView from '../feedback/feedback-view';
 
@@ -61,6 +62,8 @@ const EventDetailsPage = () => {
   const totalViews = Number(event?.eventViews ?? event?.meta?.viewsCount ?? event?.viewsCount ?? 0);
 
   const [cloneEvent] = useCloneeventMutation();
+  // Ticketing not in force or no Billko key: an event cannot be cloned (backend enforces it).
+  const ticketingLocked = useTicketingLocked();
   const userType = window?.location?.pathname?.split('/')[1];
 
   React.useEffect(() => {
@@ -340,6 +343,7 @@ const EventDetailsPage = () => {
                         <Button
                           variant="default"
                           onClick={handleCloneEvent}
+                          disabled={ticketingLocked}
                           className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-3xl px-4 py-2 sm:w-auto"
                         >
                           <Copy className="h-4 w-4" /> Clone

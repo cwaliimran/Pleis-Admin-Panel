@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { useTicketingLocked } from '@/hooks/useOrganizerModules';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBoolean } from '@/hooks/useBoolean';
 import { useGeteventTicketsAnalyticsByIdQuery } from '@/store/Reducer/events';
@@ -12,6 +13,8 @@ import TicketSalesChart from './components/ticket-sales-chart';
 
 const EventTicket = ({ event }: { event: any }) => {
   const openModal = useBoolean();
+  // Ticketing not in force or no Billko key: no new ticket types (backend enforces the same).
+  const ticketingLocked = useTicketingLocked();
   const { data = {}, isLoading, refetch } = useGeteventTicketsAnalyticsByIdQuery(event?._id);
   const [updateTicketing] = useUpdateTicketingMutation();
   const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null);
@@ -160,7 +163,11 @@ const EventTicket = ({ event }: { event: any }) => {
                 </CardContent>
               </Card> */}
 
-              <Button onClick={openModal.onTrue} className="bg-primary hover:bg-primary mt-4 h-10 w-full cursor-pointer rounded-3xl text-white">
+              <Button
+                onClick={openModal.onTrue}
+                disabled={ticketingLocked}
+                className="bg-primary hover:bg-primary mt-4 h-10 w-full cursor-pointer rounded-3xl text-white"
+              >
                 <Plus /> Add Tickets Type
               </Button>
             </div>

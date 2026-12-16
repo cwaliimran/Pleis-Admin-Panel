@@ -31,6 +31,8 @@ export interface SubscriptionView {
   activeModules?: Module[];
   /** Gated modules off with no history of their own (a new Company): their pages are locked whole. */
   lockedModules?: Module[];
+  /** What selling tickets still needs: ticketing in force (plan + billing setup fee) and the Billko key. */
+  ticketingSetup?: { ready: boolean; inPlan: boolean; billkoKey: boolean } | null;
   renewalMode: 'automatic' | 'manual';
   status: 'Active' | 'Inactive';
   billingState: 'current' | 'past_due';

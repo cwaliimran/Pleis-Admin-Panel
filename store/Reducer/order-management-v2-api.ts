@@ -341,6 +341,30 @@ export interface GetOrdersV2Args {
   range?: ApiDateRange;
 }
 
+/** Void voucher (Requirement Set #39): what a code shows before anything is deducted. */
+export interface VoucherDeduction {
+  amount: number;
+  balanceAfter: number;
+  byName?: string;
+  role?: string;
+  via?: 'web_admin_app' | 'mobile_staff_app';
+  at?: string;
+}
+
+export interface VoucherLookup {
+  code: string;
+  status: 'ISSUED' | 'PARTIALLY_USED' | 'USED' | 'EXPIRED' | 'CANCELLED' | 'FORFEITED' | null;
+  owner: { name: string; email: string | null };
+  originalValue: number;
+  usedAmount: number;
+  remainingBalance: number;
+  expiresAt: string | null;
+  reservation: { id: string; bookingId: string | null; status: string; venue: string | null };
+  heldByOrder: { id: string; orderNumber: string; status: string } | null;
+  deductions: VoucherDeduction[];
+  deducted?: number;
+}
+
 export const orderManagementV2Api = createApi({
   reducerPath: 'orderManagementV2Api',
   baseQuery: customFetchBaseQueryWithRoleRouting(),
@@ -409,6 +433,27 @@ export const orderManagementV2Api = createApi({
       // No `invalidatesTags` — the caller refetches the list explicitly once
       // the write lands, so it can keep the table's loading bar suppressed
       // for the whole round trip. Invalidating here would refetch a second time.
+    }),
+
+    lookupVoucher: builder.query<VoucherLookup, { code: string }>({
+      query: ({ code }) => ({
+        url: '',
+        method: 'GET',
+        params: { code },
+        roleBasedRouting: { adminRoute: API_ROUTES.ADMIN_VOUCHER_LOOKUP, organizerRoute: API_ROUTES.ORGANIZER_VOUCHER_LOOKUP },
+      }),
+      transformResponse: (res: { data: VoucherLookup }) => res.data,
+      keepUnusedDataFor: 0,
+    }),
+
+    deductVoucher: builder.mutation<VoucherLookup, { code: string; amount: number }>({
+      query: ({ code, amount }) => ({
+        url: '',
+        method: 'POST',
+        body: { code, amount },
+        roleBasedRouting: { adminRoute: API_ROUTES.ADMIN_VOUCHER_DEDUCT, organizerRoute: API_ROUTES.ORGANIZER_VOUCHER_DEDUCT },
+      }),
+      transformResponse: (res: { data: VoucherLookup }) => res.data,
     }),
 
     /** Reject / cancel of a paid order: what goes back and the fees the organizer pays (Monri v1.9 §6). */
@@ -512,4 +557,6 @@ export const {
   useGetMenuItemsV2Query,
   useGetOrderingStatusV2Query,
   useUpdateOrderingStatusV2Mutation,
+  useLazyLookupVoucherQuery,
+  useDeductVoucherMutation,
 } = orderManagementV2Api;
