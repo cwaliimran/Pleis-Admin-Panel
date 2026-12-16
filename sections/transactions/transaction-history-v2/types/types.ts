@@ -97,6 +97,27 @@ export interface MoneySplit {
   reservationCommission?: ReservationCommission;
 }
 
+export interface FinalSplitRefund {
+  amount: number | null;
+  cause: string | null;
+  reason: string | null;
+  at: string | null;
+}
+
+export interface FinalSplit {
+  paidByGuest: number | null;
+  refundedToGuest: number | null;
+  cancelFee: number | null;
+  processingFee: number | null;
+  commission: number | null;
+  commissionState: ReservationCommission['state'] | null;
+  penalty: number | null;
+  organizerNet: number | null;
+  pleisNet?: number | null;
+  declinedRefunds: FinalSplitRefund[];
+  pendingRefunds: FinalSplitRefund[];
+}
+
 export interface ReservationCommission {
   state: 'pending' | 'charged' | 'not_charged';
   amount: number | null;
@@ -236,6 +257,8 @@ export interface TransactionDetail {
   content?: OrderContent | ReservationContent | CostRowContent;
   reverse?: ReverseDetail;
   refunds?: RefundRow[];
+  /** Reservation payment: all of its rows added up (payment, refunds, commission, penalty). */
+  finalSplit?: FinalSplit;
 }
 
 export interface Transaction {
