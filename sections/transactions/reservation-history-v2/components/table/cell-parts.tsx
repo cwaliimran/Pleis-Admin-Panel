@@ -20,7 +20,7 @@ export const ConditionCell: FC<{ condition: ReservationCondition }> = ({ conditi
 };
 
 export const StatusCell: FC<{ status: ReservationStatus }> = ({ status }) => (
-  <CustomBadge variant={STATUS_CONFIG[status].variant}>{status}</CustomBadge>
+  <CustomBadge variant={STATUS_CONFIG[status]?.variant ?? 'default'}>{STATUS_CONFIG[status]?.label ?? status}</CustomBadge>
 );
 
 export const VoucherCell: FC<{ voucher: ReservationVoucher | null }> = ({ voucher }) => {

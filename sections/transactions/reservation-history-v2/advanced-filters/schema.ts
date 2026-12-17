@@ -1,4 +1,6 @@
 import { withFacetOptions } from '../../module-history-shared';
+import { STATUS_CONFIG } from '../config/config';
+import type { ReservationStatus } from '../types/types';
 import { FilterFieldDef, FilterOption, FilterSectionDef } from './types';
 
 const ANY_OPTION: FilterOption = { value: 'any', label: 'Any' };
@@ -27,7 +29,7 @@ export const FILTER_SECTIONS: FilterSectionDef[] = [
         id: 'status',
         label: 'Status',
         type: 'pill',
-        options: pills('new', 'awaiting_payment', 'confirmed', 'show', 'no_show', 'cancelled', 'expired'),
+        options: (Object.keys(STATUS_CONFIG) as ReservationStatus[]).map((value) => ({ value, label: STATUS_CONFIG[value].label })),
       },
       { id: 'condition', label: 'Condition', type: 'pill', options: pills('free', 'minimum_spend') },
       { id: 'partySize', label: 'Party size', type: 'range' },

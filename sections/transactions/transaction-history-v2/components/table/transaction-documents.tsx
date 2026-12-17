@@ -102,6 +102,9 @@ const TransactionDocuments: FC<TransactionDocumentsProps> = ({ entryId, prefix, 
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
         const reason = body?.message || body?.translationKey || '';
+        if (reason === 'refund_document_pending' || response.status === 409) {
+          throw new Error('The refund invoice could not be issued in Billko yet. The email is sent with it once it is issued.');
+        }
         throw new Error(reason === 'resend_too_soon' || response.status === 429 ? 'Sent less than a minute ago, try again shortly' : 'The email could not be sent');
       }
       showSuccess(doc.type === 'refund_email' ? `Refund email ${doc.refundNumber || ''} sent again` : `Confirmation ${doc.number} sent again`);
