@@ -2,6 +2,7 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogOverlay, DialogTitle } from '@/components/ui/dialog';
 import { FC } from 'react';
+import { statusLabel } from '../../config/config';
 import { formatEuro } from '../../forms/format';
 import { Reservation } from '../../types/types';
 import { InfoLine, SectionHeading } from '../table/detail-parts';
@@ -32,7 +33,7 @@ const ReservationDetailModal: FC<ReservationDetailModalProps> = ({ open, onClose
           <div className="flex-1 space-y-6 overflow-y-auto px-1 py-4">
             <section>
               <SectionHeading title="Reservation" />
-              <InfoLine label="Action / status" value={`${reservation.action} · ${reservation.status}`} />
+              <InfoLine label="Action / status" value={`${reservation.action} · ${statusLabel(reservation.status)}`} />
               <InfoLine label="Type" value={reservationInfo.typeLabel} />
               <InfoLine label="Condition" value={reservationInfo.condition === 'free' ? 'free' : 'minimum_spend'} />
               <InfoLine label="Guests" value={reservationInfo.guests} />

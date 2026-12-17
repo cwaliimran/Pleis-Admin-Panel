@@ -1,6 +1,14 @@
 export type ReservationAction = 'create' | 'update' | 'cancel' | 'refund' | 'no_show';
 
-export type ReservationStatus = 'new' | 'awaiting_payment' | 'confirmed' | 'show' | 'no_show' | 'cancelled' | 'expired';
+export type ReservationStatus =
+  | 'need_confirmation'
+  | 'awaiting_payment'
+  | 'confirmed'
+  | 'rejected'
+  | 'cancelled'
+  | 'expired'
+  | 'checked_in'
+  | 'no_show';
 
 export type ReservationCondition = 'free' | 'minimum_spend';
 

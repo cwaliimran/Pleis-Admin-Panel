@@ -12,15 +12,20 @@ export const CONDITION_CONFIG: Record<ReservationCondition, { label: string; var
   minimum_spend: { label: 'min spend', variant: 'info' },
 };
 
-export const STATUS_CONFIG: Record<ReservationStatus, { variant: CustomBadgeVariant }> = {
-  new: { variant: 'info' },
-  awaiting_payment: { variant: 'warning' },
-  confirmed: { variant: 'success' },
-  show: { variant: 'success' },
-  no_show: { variant: 'error' },
-  cancelled: { variant: 'error' },
-  expired: { variant: 'default' },
+/** Same names as the Reservations page (RESERVATION_STATUS_CONFIG, prototype v3.2), in its filter order. */
+export const STATUS_CONFIG: Record<ReservationStatus, { label: string; variant: CustomBadgeVariant }> = {
+  need_confirmation: { label: 'Need confirmation', variant: 'warning' },
+  awaiting_payment: { label: 'Awaiting payment', variant: 'warning' },
+  confirmed: { label: 'Confirmed', variant: 'success' },
+  rejected: { label: 'Rejected', variant: 'error' },
+  cancelled: { label: 'Cancelled', variant: 'error' },
+  expired: { label: 'Expired', variant: 'default' },
+  checked_in: { label: 'Checked in', variant: 'info' },
+  no_show: { label: 'No-show', variant: 'error' },
 };
+
+export const statusLabel = (status: ReservationStatus | string): string =>
+  STATUS_CONFIG[status as ReservationStatus]?.label ?? status;
 
 export const VOUCHER_STATUS_CONFIG: Record<VoucherStatus, { variant: CustomBadgeVariant }> = {
   ISSUED: { variant: 'info' },
